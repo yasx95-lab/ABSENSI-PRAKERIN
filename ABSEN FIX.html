@@ -1,0 +1,2771 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#1e40af" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="SiAbsen PKL" />
+  <title>Absensi Prakerin - Sistem Absensi PKL SMK</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            smk: {
+              50: '#eff6ff',
+              100: '#dbeafe',
+              200: '#bfdbfe',
+              600: '#2563eb',
+              700: '#1d4ed8',
+              800: '#1e40af',
+              900: '#1e3a8a',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    .mirror-video { transform: scaleX(-1); }
+    .fade-in { animation: fadeIn 0.25s ease-in-out; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
+
+  <!-- HEADER & NAVIGASI -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <button type="button" onclick="toggleRoleFromLogo()" title="Klik untuk bolak-balik Halaman Siswa / Admin"
+          class="w-11 h-11 rounded-xl bg-smk-800 border border-smk-900/20 hover:bg-smk-900 flex items-center justify-center shadow-sm shrink-0 overflow-hidden cursor-pointer transition text-white">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6" aria-label="Logo Pendidikan">
+            <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
+            <path d="M6 12v5c0 2 3 3 6 3s6-1 6-3v-5" />
+          </svg>
+        </button>
+        <div class="leading-tight">
+          <h1 class="font-extrabold text-slate-900 text-base sm:text-lg tracking-tight">SiAbsen Prakerin</h1>
+          <p class="text-[11px] sm:text-xs text-slate-500 font-medium">SMKS Manbaul Ulum - Muncar</p>
+        </div>
+      </div>
+
+      <!-- Role Switcher disembunyikan: klik logo SMK atau akses URL /#admin -->
+      <div class="flex items-center gap-3">
+        <button id="header-settings-btn" type="button" onclick="openAdminSettings()" title="Pengaturan Admin" aria-label="Pengaturan Admin"
+          class="hidden items-center justify-center p-1.5 rounded-lg text-slate-600 hover:text-smk-700 hover:bg-slate-100 transition cursor-pointer">
+          <i data-lucide="settings" class="w-4 h-4"></i>
+        </button>
+        <div class="hidden sm:flex items-center gap-2 text-xs font-medium text-slate-500">
+          <span id="portal-status-dot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
+          <span>Portal Absensi Prakerin</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- KONTEN UTAMA -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+    <!-- ==================== VIEW: SISWA ==================== -->
+    <section id="view-siswa" class="fade-in">
+      <div class="max-w-2xl mx-auto space-y-4">
+
+        <!-- Form Absensi Harian -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="bg-smk-800 px-5 sm:px-6 py-5 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-lg sm:text-xl font-bold tracking-tight">Formulir Absensi Harian</h2>
+              <p class="text-blue-100 text-xs sm:text-sm mt-0.5">Isi kehadiran Prakerin Anda hari ini dengan foto langsung.</p>
+            </div>
+            <div class="bg-white/10 backdrop-blur-sm border border-white/20 rounded-xl px-3.5 py-2 text-left sm:text-right shrink-0">
+              <div id="live-date" class="text-[11px] font-medium text-blue-100 uppercase tracking-wider">-- --- ----</div>
+              <div id="live-clock" class="text-lg font-extrabold tracking-tight tabular-nums leading-tight">00:00:00</div>
+              <div id="absen-window-badge" class="text-[10px] font-semibold mt-1 inline-block px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-100 border border-emerald-400/30">
+                Jam Absen: 08:00 - 16:00
+              </div>
+            </div>
+          </div>
+
+          <form id="form-absensi" class="p-5 sm:p-6 space-y-5">
+            <div id="absen-time-warning" class="hidden rounded-xl border px-4 py-3 text-xs sm:text-sm font-medium flex items-start gap-2.5">
+              <i data-lucide="clock" class="w-4 h-4 shrink-0 mt-0.5"></i>
+              <span id="absen-time-warning-text"></span>
+            </div>
+
+            <!-- Nama Siswa -->
+            <div>
+              <label for="input-nama" class="block text-sm font-semibold text-slate-800 mb-1.5">
+                Nama Lengkap Siswa <span class="text-red-500">*</span>
+              </label>
+              <div class="relative">
+                <i data-lucide="user" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                <select id="input-nama" required onchange="onSelectSiswaNama()"
+                  class="w-full pl-10 pr-4 py-3 sm:py-2.5 rounded-xl border border-slate-300 text-base sm:text-sm bg-white focus:ring-2 focus:ring-smk-600 focus:border-smk-600 outline-none transition">
+                  <option value="">-- Pilih Nama Lengkap Siswa --</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Nama DU/DI -->
+            <div>
+              <label for="input-dudi" class="block text-sm font-semibold text-slate-800 mb-1.5">
+                Nama DU/DI <span class="text-xs font-normal text-slate-500">(Otomatis mengikuti nama siswa)</span>
+              </label>
+              <div class="relative">
+                <i data-lucide="building-2" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                <input type="text" id="input-dudi" required readonly
+                  placeholder="Otomatis terisi setelah memilih nama siswa"
+                  class="w-full pl-10 pr-4 py-3 sm:py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 text-base sm:text-sm outline-none cursor-not-allowed" />
+              </div>
+            </div>
+
+            <input type="hidden" id="input-status" value="Hadir" />
+            <input type="hidden" id="input-lokasi" value="" />
+
+            <!-- Lokasi Real-time GPS -->
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <label class="block text-sm font-semibold text-slate-800">
+                  Lokasi Real-time (GPS) <span class="text-red-500">*</span>
+                </label>
+                <div class="flex items-center gap-2">
+                  <span id="status-lokasi-badge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-700">
+                    Menunggu GPS
+                  </span>
+                  <button type="button" onclick="fetchRealtimeLocation()" class="text-xs font-semibold text-smk-700 hover:underline cursor-pointer">
+                    Perbarui Lokasi
+                  </button>
+                </div>
+              </div>
+              <div id="live-location-box" class="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl border border-amber-200 bg-amber-50/60 text-xs sm:text-sm text-slate-700 transition">
+                <i data-lucide="map-pin" class="w-4 h-4 text-rose-500 shrink-0"></i>
+                <span id="live-location-text" class="truncate">Mendeteksi lokasi GPS...</span>
+              </div>
+            </div>
+
+            <!-- Area Foto Langsung -->
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <label class="block text-sm font-semibold text-slate-800">
+                  Foto Langsung Bukti Kehadiran <span class="text-red-500">*</span>
+                </label>
+                <span id="status-foto-badge"
+                  class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 transition">
+                  Kamera langsung
+                </span>
+              </div>
+
+              <!-- Preview / Video Container -->
+              <div class="relative w-full aspect-[4/3] bg-slate-900 rounded-2xl overflow-hidden border border-slate-200 flex items-center justify-center">
+                <div id="camera-placeholder" class="text-center text-slate-300 px-6">
+                  <i data-lucide="camera" class="w-10 h-10 mx-auto mb-2 text-slate-400"></i>
+                  <p class="text-sm font-semibold">Menyiapkan Kamera...</p>
+                  <p class="text-xs text-slate-400 mt-0.5">Kamera akan menyala otomatis di area ini.</p>
+                </div>
+                <video id="camera-video" autoplay playsinline muted class="hidden w-full h-full object-cover"></video>
+                <img id="photo-preview" src="" alt="Preview Foto Kehadiran" class="hidden w-full h-full object-cover" />
+                <canvas id="camera-canvas" class="hidden"></canvas>
+              </div>
+
+              <!-- Pesan Error Kamera -->
+              <div id="camera-error" class="hidden mt-2.5 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 px-3.5 py-2.5 text-xs font-medium flex items-start gap-2">
+                <i data-lucide="alert-circle" class="w-4 h-4 shrink-0 mt-0.5"></i>
+                <span id="camera-error-text"></span>
+              </div>
+
+              <!-- Tombol Kontrol Kamera -->
+              <div class="mt-3 flex flex-wrap gap-2">
+                <button type="button" id="btn-open-camera" onclick="startCamera()"
+                  class="flex-1 min-w-[140px] flex items-center justify-center gap-2 bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm py-2.5 px-4 rounded-xl transition cursor-pointer">
+                  <i data-lucide="camera" class="w-4 h-4"></i>
+                  <span>Aktifkan Ulang Kamera</span>
+                </button>
+                <button type="button" id="btn-capture-photo" onclick="capturePhoto()"
+                  class="hidden flex-1 min-w-[140px] items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm py-2.5 px-4 rounded-xl transition cursor-pointer">
+                  <i data-lucide="aperture" class="w-4 h-4"></i>
+                  <span>Ambil Foto</span>
+                </button>
+                <button type="button" id="btn-switch-camera" onclick="switchCameraFacing()"
+                  class="hidden items-center justify-center gap-2 bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-sm py-2.5 px-4 rounded-xl transition cursor-pointer" title="Ganti Kamera Depan/Belakang">
+                  <i data-lucide="switch-camera" class="w-4 h-4"></i>
+                  <span class="hidden sm:inline">Ganti</span>
+                </button>
+                <button type="button" id="btn-retake-photo" onclick="retakePhoto()"
+                  class="hidden flex-1 min-w-[140px] items-center justify-center gap-2 bg-amber-500 hover:bg-amber-600 text-white font-semibold text-sm py-2.5 px-4 rounded-xl transition cursor-pointer">
+                  <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                  <span>Foto Ulang</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="pt-2">
+              <button type="submit" id="btn-submit-absen" disabled
+                class="w-full flex items-center justify-center gap-2 bg-smk-700 hover:bg-smk-800 disabled:bg-slate-300 disabled:text-slate-500 disabled:cursor-not-allowed text-white font-bold text-sm sm:text-base py-3.5 px-6 rounded-xl shadow-sm transition cursor-pointer">
+                <i data-lucide="send" class="w-4 h-4"></i>
+                <span>Kirim Absensi</span>
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Riwayat Hari Ini -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <i data-lucide="history" class="w-4 h-4 text-smk-700"></i>
+              <h3 class="font-bold text-slate-900 text-sm sm:text-base">Riwayat Hari Ini</h3>
+            </div>
+            <span id="today-count-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-smk-50 text-smk-700 border border-smk-100">
+              0 Absen
+            </span>
+          </div>
+          <div id="siswa-today-list" class="p-4 space-y-2.5"></div>
+        </div>
+
+        <!-- Catatan Siswa Prakerin -->
+        <div class="bg-blue-50 border border-blue-100 rounded-2xl p-4 flex items-start gap-3">
+          <i data-lucide="info" class="w-5 h-5 text-smk-700 shrink-0 mt-0.5"></i>
+          <div class="text-xs text-slate-700 leading-relaxed">
+            <p class="font-semibold text-smk-900 mb-0.5">Catatan Siswa Prakerin</p>
+            Pastikan wajah dan latar tempat DU/DI terlihat jelas saat mengambil foto. Data absensi akan langsung tersimpan dan dapat dipantau oleh Guru Pembimbing.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: ADMIN LOGIN ==================== -->
+    <section id="view-admin-login" class="hidden fade-in">
+      <div class="max-w-md mx-auto bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8 mt-6 sm:mt-10">
+        <div class="w-12 h-12 rounded-2xl bg-slate-900 text-white flex items-center justify-center mb-4">
+          <i data-lucide="lock" class="w-6 h-6"></i>
+        </div>
+        <h2 class="text-xl font-extrabold text-slate-900 tracking-tight">Login Admin / Guru</h2>
+        <p class="text-sm text-slate-500 mt-1">Masukkan username dan kata sandi untuk membuka dashboard absensi Prakerin.</p>
+
+        <form id="form-admin-login" class="mt-6 space-y-4">
+          <div>
+            <label for="input-admin-username" class="block text-sm font-semibold text-slate-800 mb-1.5">Username / NIP</label>
+            <input type="text" id="input-admin-username" required placeholder="Masukkan username" autocomplete="username"
+              class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-smk-600 focus:border-smk-600 outline-none" />
+          </div>
+          <div>
+            <label for="input-admin-pin" class="block text-sm font-semibold text-slate-800 mb-1.5">Kata Sandi</label>
+            <input type="password" id="input-admin-pin" required placeholder="Masukkan kata sandi" autocomplete="current-password"
+              class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-smk-600 focus:border-smk-600 outline-none" />
+            <p id="login-error" class="hidden text-xs text-red-600 font-medium mt-1.5">Username atau kata sandi salah. Silakan coba lagi.</p>
+          </div>
+
+          <button type="submit"
+            class="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm py-2.5 rounded-xl transition cursor-pointer">
+            Masuk Dashboard
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: ADMIN DASHBOARD ==================== -->
+    <section id="view-admin-dashboard" class="hidden fade-in space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 id="dashboard-heading" class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">Dashboard Admin Prakerin</h2>
+          <p id="dashboard-subheading" class="text-sm text-slate-500">Pilih menu di bawah untuk mengelola Guru Pembimbing, Data Siswa, atau Rekap Absensi.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button onclick="logoutAdmin()"
+            class="flex items-center gap-2 bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 font-semibold text-xs sm:text-sm px-4 py-2.5 rounded-xl transition cursor-pointer">
+            <i data-lucide="log-out" class="w-4 h-4"></i>
+            <span>Keluar</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Kartu Navigasi Tab Admin (Guru Pembimbing, Data Siswa, Rekap) -->
+      <script>
+        window.switchAdminSection = function (section) {
+          const active = section || 'mentor';
+          window.activeAdminSection = active;
+          const sections = {
+            mentor: document.getElementById('section-admin-mentor'),
+            siswa: document.getElementById('section-admin-siswa'),
+            rekap: document.getElementById('section-admin-rekap')
+          };
+          const cards = {
+            mentor: { el: document.getElementById('card-tab-mentor'), activeClass: 'border-2 border-indigo-600 ring-2 ring-indigo-100', idleClass: 'border border-slate-200 hover:border-indigo-600/50' },
+            siswa: { el: document.getElementById('card-tab-siswa'), activeClass: 'border-2 border-smk-600 ring-2 ring-blue-100', idleClass: 'border border-slate-200 hover:border-smk-600/50' },
+            rekap: { el: document.getElementById('card-tab-rekap'), activeClass: 'border-2 border-emerald-600 ring-2 ring-emerald-100', idleClass: 'border border-slate-200 hover:border-emerald-600/50' }
+          };
+
+          Object.keys(sections).forEach((key) => {
+            if (sections[key]) {
+              sections[key].classList.toggle('hidden', key !== active);
+            }
+            const card = cards[key];
+            if (card && card.el) {
+              const isHiddenMentorCard = key === 'mentor' && window.currentAuthRole === 'mentor';
+              card.el.className = `${isHiddenMentorCard ? 'hidden ' : ''}text-left bg-white rounded-2xl p-5 shadow-sm flex items-center gap-4 transition cursor-pointer hover:shadow-md ${
+                key === active ? card.activeClass : card.idleClass
+              }`;
+            }
+          });
+
+          if (active === 'mentor' && typeof renderAdminMentorsTable === 'function') renderAdminMentorsTable();
+          if (active === 'siswa' && typeof renderAdminSiswaTable === 'function') renderAdminSiswaTable();
+          if (active === 'rekap' && typeof renderAdminDashboard === 'function') renderAdminDashboard();
+          if (window.lucide && typeof lucide.createIcons === 'function') lucide.createIcons();
+        };
+      </script>
+      <div id="admin-tab-cards-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <button type="button" id="card-tab-mentor" onclick="switchAdminSection('mentor')"
+          class="text-left bg-white rounded-2xl border-2 border-indigo-600 ring-2 ring-indigo-100 p-5 shadow-sm flex items-center gap-4 transition cursor-pointer hover:shadow-md">
+          <div class="w-12 h-12 rounded-xl bg-indigo-50 text-indigo-700 flex items-center justify-center shrink-0">
+            <i data-lucide="user-check" class="w-6 h-6"></i>
+          </div>
+          <div>
+            <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Guru Pembimbing</p>
+            <p id="stat-mentor" class="text-2xl font-extrabold text-slate-900 mt-0.5">0</p>
+          </div>
+        </button>
+        <button type="button" id="card-tab-siswa" onclick="switchAdminSection('siswa')"
+          class="text-left bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex items-center gap-4 transition cursor-pointer hover:border-smk-600/50 hover:shadow-md">
+          <div class="w-12 h-12 rounded-xl bg-blue-50 text-smk-700 flex items-center justify-center shrink-0">
+            <i data-lucide="users" class="w-6 h-6"></i>
+          </div>
+          <div>
+            <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Data Siswa</p>
+            <p id="stat-siswa" class="text-2xl font-extrabold text-slate-900 mt-0.5">0</p>
+          </div>
+        </button>
+        <button type="button" id="card-tab-rekap" onclick="switchAdminSection('rekap')"
+          class="text-left bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex items-center gap-4 transition cursor-pointer hover:border-emerald-600/50 hover:shadow-md">
+          <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
+            <i data-lucide="clipboard-list" class="w-6 h-6"></i>
+          </div>
+          <div>
+            <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Rekap</p>
+            <p id="stat-total" class="text-2xl font-extrabold text-slate-900 mt-0.5">0</p>
+          </div>
+        </button>
+      </div>
+
+      <!-- ==================== 1. GURU PENDAMPING ==================== -->
+      <div id="section-admin-mentor" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden fade-in">
+        <div class="px-5 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 class="font-bold text-slate-900 text-base">1. Guru Pendamping</h3>
+            <p class="text-xs text-slate-500">Kelola data akun guru pendamping (No, Nama, User, Password, dan Aksi).</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <button type="button" onclick="openAddMentorModal()"
+              class="inline-flex items-center justify-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs sm:text-sm px-4 py-2 rounded-xl transition cursor-pointer">
+              <i data-lucide="user-plus" class="w-4 h-4"></i>
+              <span>Tambah Guru</span>
+            </button>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                <th class="px-4 py-3 w-12 text-center">No</th>
+                <th class="px-4 py-3">Nama Guru</th>
+                <th class="px-4 py-3">User / Username</th>
+                <th class="px-4 py-3">Password</th>
+                <th class="px-4 py-3 text-center w-28">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="admin-mentor-table-body" class="divide-y divide-slate-200 text-sm"></tbody>
+          </table>
+        </div>
+        <div id="admin-mentor-empty" class="hidden py-10 text-center px-4">
+          <i data-lucide="users" class="w-9 h-9 text-slate-300 mx-auto mb-2"></i>
+          <p class="text-slate-600 font-semibold text-sm">Belum ada data guru pendamping</p>
+          <p class="text-slate-400 text-xs mt-0.5">Klik "Tambah Guru" atau gunakan menu Pengaturan &rarr; Format &amp; Import.</p>
+        </div>
+      </div>
+
+      <!-- ==================== 2. DATA SISWA ==================== -->
+      <div id="section-admin-siswa" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden fade-in">
+        <div class="px-5 py-4 border-b border-slate-200 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h3 id="siswa-section-title" class="font-bold text-slate-900 text-base">2. Data Siswa</h3>
+              <p id="siswa-section-subtitle" class="text-xs text-slate-500">Pilih nama guru pembimbing untuk menampilkan atau menambahkan siswa bimbingannya.</p>
+            </div>
+            <div id="siswa-mentor-badge-wrap" class="hidden items-center gap-2 px-3.5 py-2 rounded-xl bg-blue-50 border border-blue-200 text-smk-800 text-xs sm:text-sm font-semibold">
+              <i data-lucide="user-check" class="w-4 h-4 shrink-0"></i>
+              <span id="siswa-mentor-badge-text">Siswa Bimbingan</span>
+            </div>
+          </div>
+
+          <div id="siswa-actions-bar" class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+            <div id="siswa-filter-mentor-wrap" class="w-full sm:max-w-xs">
+              <label for="siswa-filter-mentor" class="block text-xs font-semibold text-slate-600 mb-1">Nama Guru Pembimbing</label>
+              <select id="siswa-filter-mentor" onchange="renderAdminSiswaTable()"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-smk-600 outline-none">
+                <option value="">-- Semua Guru Pembimbing --</option>
+              </select>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+              <button type="button" id="btn-add-siswa" onclick="openAddSiswaModal()"
+                class="inline-flex items-center justify-center gap-1.5 bg-smk-700 hover:bg-smk-800 text-white font-semibold text-xs sm:text-sm px-4 py-2.5 rounded-xl transition cursor-pointer">
+                <i data-lucide="plus" class="w-4 h-4"></i>
+                <span>Tambahkan Siswa</span>
+              </button>
+            </div>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                <th class="px-4 py-3 w-12 text-center">No</th>
+                <th class="px-4 py-3">Nama Siswa</th>
+                <th class="px-4 py-3">Nama DUDI</th>
+                <th class="px-4 py-3">Alamat</th>
+                <th class="px-4 py-3">No. WA</th>
+                <th id="siswa-th-aksi" class="px-4 py-3 text-center w-28">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="admin-siswa-table-body" class="divide-y divide-slate-200 text-sm"></tbody>
+          </table>
+        </div>
+        <div id="admin-siswa-empty" class="hidden py-10 text-center px-4">
+          <i data-lucide="user-x" class="w-9 h-9 text-slate-300 mx-auto mb-2"></i>
+          <p class="text-slate-600 font-semibold text-sm">Tidak ada data siswa untuk pembimbing ini</p>
+          <p id="admin-siswa-empty-sub" class="text-slate-400 text-xs mt-0.5">Klik "Tambahkan Siswa" untuk menambahkan siswa baru.</p>
+        </div>
+      </div>
+
+      <!-- ==================== 3. REKAP ABSENSI ==================== -->
+      <div id="section-admin-rekap" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden fade-in">
+        <div class="px-5 py-4 border-b border-slate-200 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h3 id="rekap-section-title" class="font-bold text-slate-900 text-base">3. Rekap Absensi</h3>
+              <p id="rekap-section-subtitle" class="text-xs text-slate-500">Pantau dan ekspor rekapitulasi kehadiran siswa berdasarkan guru pembimbing.</p>
+            </div>
+            <button type="button" onclick="exportRekapByMentor()"
+              class="inline-flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow-sm transition cursor-pointer shrink-0">
+              <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+              <span id="rekap-export-btn-text">Export Excel (Guru Terpilih)</span>
+            </button>
+          </div>
+
+          <div id="rekap-filters-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+            <div id="rekap-filter-mentor-wrap">
+              <label for="rekap-filter-mentor" class="block text-xs font-semibold text-slate-600 mb-1">Guru Pembimbing</label>
+              <select id="rekap-filter-mentor" onchange="renderAdminDashboard()"
+                class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-smk-600 outline-none">
+                <option value="">-- Semua Guru --</option>
+              </select>
+            </div>
+            <div>
+              <label for="filter-nama" class="block text-xs font-semibold text-slate-600 mb-1">Cari Nama Siswa</label>
+              <input type="text" id="filter-nama" oninput="renderAdminDashboard()" placeholder="Contoh: Ahmad..."
+                class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-smk-600 outline-none" />
+            </div>
+            <div>
+              <label for="filter-dudi" class="block text-xs font-semibold text-slate-600 mb-1">Cari Nama DU/DI</label>
+              <input type="text" id="filter-dudi" oninput="renderAdminDashboard()" placeholder="Contoh: Telkom..."
+                class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-smk-600 outline-none" />
+            </div>
+            <div>
+              <label for="filter-tanggal" class="block text-xs font-semibold text-slate-600 mb-1">Filter Tanggal</label>
+              <input type="date" id="filter-tanggal" onchange="renderAdminDashboard()"
+                class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-smk-600 outline-none" />
+            </div>
+            <div class="flex items-end">
+              <button type="button" onclick="resetFilters()"
+                class="w-full flex items-center justify-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm py-2 px-4 rounded-xl transition cursor-pointer">
+                <i data-lucide="x" class="w-4 h-4"></i>
+                <span>Reset</span>
+              </button>
+            </div>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                <th class="px-4 py-3.5 w-12 text-center">No</th>
+                <th class="px-4 py-3.5">Tanggal</th>
+                <th class="px-4 py-3.5">Nama Siswa</th>
+                <th class="px-4 py-3.5">Nama DU/DI</th>
+                <th class="px-4 py-3.5">Alamat</th>
+                <th class="px-4 py-3.5 text-center">Status</th>
+                <th class="px-4 py-3.5 text-center">Bukti Foto</th>
+                <th class="px-4 py-3.5 text-center w-24">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="admin-table-body" class="divide-y divide-slate-200 text-sm"></tbody>
+          </table>
+        </div>
+        <div id="admin-empty-state" class="hidden py-12 text-center px-4">
+          <i data-lucide="inbox" class="w-10 h-10 text-slate-300 mx-auto mb-2"></i>
+          <p class="text-slate-600 font-semibold text-sm">Tidak ada data absensi yang cocok</p>
+          <p class="text-slate-400 text-xs mt-0.5">Coba ubah filter pencarian atau pilih guru pembimbing lain.</p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="border-t border-slate-200 bg-white mt-auto">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <p>© 2026 <strong class="text-slate-700">SiAbsen Prakerin</strong> — Sistem Absensi PKL SMK.</p>
+      <p id="sync-status" class="flex items-center gap-1.5 font-medium text-emerald-700">
+        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+        Mode Lokal (Penyimpanan Browser)
+      </p>
+    </div>
+  </footer>
+
+  <!-- MODAL PREVIEW FOTO -->
+  <div id="photo-modal" class="hidden fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-sm flex items-center justify-center p-4" onclick="closePhotoModal()">
+    <div class="bg-white rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl fade-in" onclick="event.stopPropagation()">
+      <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
+        <div>
+          <h3 id="modal-title" class="font-bold text-slate-900 text-sm">Bukti Foto Kehadiran</h3>
+          <p id="modal-subtitle" class="text-xs text-slate-500"></p>
+        </div>
+        <button type="button" onclick="closePhotoModal()" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500 cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="bg-slate-950 p-2 flex items-center justify-center">
+        <img id="modal-image" src="" alt="Preview Foto Besar" class="max-h-[65vh] w-auto rounded-lg object-contain" />
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL EDIT STATUS KEHADIRAN (ADMIN) -->
+  <div id="edit-modal" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4" onclick="closeEditModal()">
+    <div class="bg-white rounded-2xl max-w-md w-full overflow-hidden shadow-2xl fade-in" onclick="event.stopPropagation()">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+        <div>
+          <h3 class="font-bold text-slate-900 text-base">Edit Status Kehadiran</h3>
+          <p class="text-xs text-slate-500">Hanya status kehadiran siswa yang dapat diperbarui.</p>
+        </div>
+        <button type="button" onclick="closeEditModal()" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500 cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="form-edit-absensi" class="p-5 space-y-4">
+        <input type="hidden" id="edit-id" />
+        <div>
+          <label for="edit-nama" class="block text-sm font-semibold text-slate-800 mb-1">Nama Siswa</label>
+          <input type="text" id="edit-nama" readonly
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-600 text-sm outline-none cursor-not-allowed" />
+        </div>
+        <div>
+          <label for="edit-dudi" class="block text-sm font-semibold text-slate-800 mb-1">Nama DU/DI</label>
+          <input type="text" id="edit-dudi" readonly
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-600 text-sm outline-none cursor-not-allowed" />
+        </div>
+        <div>
+          <label for="edit-status" class="block text-sm font-semibold text-slate-800 mb-1">Status Kehadiran</label>
+          <select id="edit-status" required
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-smk-600 outline-none">
+            <option value="Hadir">Hadir</option>
+            <option value="Izin">Izin</option>
+            <option value="Sakit">Sakit</option>
+            <option value="Alfa">Alfa</option>
+          </select>
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" onclick="closeEditModal()"
+            class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 font-semibold text-sm hover:bg-slate-50 transition cursor-pointer">
+            Batal
+          </button>
+          <button type="submit"
+            class="px-4 py-2 rounded-xl bg-smk-700 hover:bg-smk-800 text-white font-semibold text-sm transition cursor-pointer">
+            Simpan Status
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL TAMBAH / EDIT GURU PENDAMPING -->
+  <div id="mentor-form-modal" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4" onclick="closeMentorFormModal()">
+    <div class="bg-white rounded-2xl max-w-md w-full overflow-hidden shadow-2xl fade-in" onclick="event.stopPropagation()">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+        <div>
+          <h3 id="mentor-modal-title" class="font-bold text-slate-900 text-base">Tambah Guru Pendamping</h3>
+          <p class="text-xs text-slate-500">Isi data akun guru pembimbing Prakerin.</p>
+        </div>
+        <button type="button" onclick="closeMentorFormModal()" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500 cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="form-mentor-modal" class="p-5 space-y-4">
+        <input type="hidden" id="modal-mentor-id" />
+        <div>
+          <label for="modal-mentor-nama" class="block text-sm font-semibold text-slate-800 mb-1">Nama Guru Pendamping</label>
+          <input type="text" id="modal-mentor-nama" required placeholder="Contoh: Pak Andi, S.Kom"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-600 outline-none" />
+        </div>
+        <div>
+          <label for="modal-mentor-username" class="block text-sm font-semibold text-slate-800 mb-1">Username / NIP</label>
+          <input type="text" id="modal-mentor-username" required placeholder="Contoh: andi.guru"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-600 outline-none" />
+        </div>
+        <div>
+          <label for="modal-mentor-password" class="block text-sm font-semibold text-slate-800 mb-1">
+            Password <span id="modal-mentor-pwd-hint" class="text-xs font-normal text-slate-500">(Min. 6 karakter)</span>
+          </label>
+          <input type="password" id="modal-mentor-password" placeholder="Masukkan password"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-600 outline-none" />
+        </div>
+        <div class="flex items-center justify-between gap-2 pt-2">
+          <button type="button" id="btn-delete-mentor-modal" onclick="requestDeleteMentorFromModal()"
+            class="hidden px-3.5 py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 font-semibold text-sm transition cursor-pointer items-center gap-1.5">
+            <i data-lucide="trash-2" class="w-4 h-4"></i>
+            <span>Hapus</span>
+          </button>
+          <div class="flex items-center gap-2 ml-auto">
+            <button type="button" onclick="closeMentorFormModal()"
+              class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 font-semibold text-sm hover:bg-slate-50 transition cursor-pointer">
+              Batal
+            </button>
+            <button type="submit"
+              class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm transition cursor-pointer">
+              Simpan Data
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL TAMBAH / EDIT DATA SISWA -->
+  <div id="siswa-form-modal" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4" onclick="closeSiswaFormModal()">
+    <div class="bg-white rounded-2xl max-w-md w-full overflow-hidden shadow-2xl fade-in" onclick="event.stopPropagation()">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+        <div>
+          <h3 id="siswa-modal-title" class="font-bold text-slate-900 text-base">Tambah Data Siswa</h3>
+          <p class="text-xs text-slate-500">Isi data siswa, DU/DI, alamat, dan guru pembimbing.</p>
+        </div>
+        <button type="button" onclick="closeSiswaFormModal()" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500 cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="form-siswa-modal" class="p-5 space-y-4">
+        <input type="hidden" id="modal-siswa-id" />
+        <div>
+          <label for="modal-siswa-mentor" class="block text-sm font-semibold text-slate-800 mb-1">Guru Pembimbing</label>
+          <select id="modal-siswa-mentor"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-smk-600 outline-none">
+            <option value="">-- Belum Ditentukan --</option>
+          </select>
+        </div>
+        <div>
+          <label for="modal-siswa-nama" class="block text-sm font-semibold text-slate-800 mb-1">Nama Lengkap Siswa</label>
+          <input type="text" id="modal-siswa-nama" required placeholder="Contoh: Budi Santoso (XII TKJ 1)"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-smk-600 outline-none" />
+        </div>
+        <div>
+          <label for="modal-siswa-dudi" class="block text-sm font-semibold text-slate-800 mb-1">Nama DU/DI</label>
+          <input type="text" id="modal-siswa-dudi" required placeholder="Contoh: PT. Telkom Indonesia"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-smk-600 outline-none" />
+        </div>
+        <div>
+          <label for="modal-siswa-alamat" class="block text-sm font-semibold text-slate-800 mb-1">Alamat DU/DI</label>
+          <input type="text" id="modal-siswa-alamat" placeholder="Contoh: Jl. Raya Muncar No. 45"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-smk-600 outline-none" />
+        </div>
+        <div>
+          <label for="modal-siswa-wa" class="block text-sm font-semibold text-slate-800 mb-1">No. WA Siswa</label>
+          <input type="tel" id="modal-siswa-wa" placeholder="Contoh: 081234567890"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-600 outline-none" />
+        </div>
+        <div class="flex items-center justify-between gap-2 pt-2">
+          <button type="button" id="btn-delete-siswa-modal" onclick="requestDeleteStudentFromModal()"
+            class="hidden px-3.5 py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 font-semibold text-sm transition cursor-pointer items-center gap-1.5">
+            <i data-lucide="trash-2" class="w-4 h-4"></i>
+            <span>Hapus</span>
+          </button>
+          <div class="flex items-center gap-2 ml-auto">
+            <button type="button" onclick="closeSiswaFormModal()"
+              class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 font-semibold text-sm hover:bg-slate-50 transition cursor-pointer">
+              Batal
+            </button>
+            <button type="submit"
+              class="px-4 py-2 rounded-xl bg-smk-700 hover:bg-smk-800 text-white font-semibold text-sm transition cursor-pointer">
+              Simpan Data
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL KONFIRMASI HAPUS (UMUM) -->
+  <div id="confirm-delete-modal" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4" onclick="closeConfirmDeleteModal()">
+    <div class="bg-white rounded-2xl max-w-md w-full overflow-hidden shadow-2xl fade-in" onclick="event.stopPropagation()">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-red-50 text-red-600 flex items-center justify-center shrink-0">
+            <i data-lucide="trash-2" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 id="confirm-delete-title" class="font-bold text-slate-900 text-sm">Konfirmasi Hapus Data</h3>
+            <p class="text-[11px] text-slate-500">Tindakan ini tidak dapat dibatalkan</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeConfirmDeleteModal()" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500 cursor-pointer">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-4">
+        <p id="confirm-delete-message" class="text-sm text-slate-700 leading-relaxed"></p>
+        <div class="flex items-center justify-end gap-2 pt-1">
+          <button type="button" onclick="closeConfirmDeleteModal()"
+            class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 font-semibold text-sm hover:bg-slate-50 transition cursor-pointer">
+            Batal
+          </button>
+          <button type="button" onclick="executeConfirmDelete()"
+            class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white font-semibold text-sm transition cursor-pointer">
+            Ya, Hapus Data
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL RESET SELURUH DATA (2x VERIFIKASI + PASSWORD) -->
+  <div id="reset-all-modal" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4" onclick="closeResetAllDataModal()">
+    <div class="bg-white rounded-2xl max-w-md w-full overflow-hidden shadow-2xl fade-in" onclick="event.stopPropagation()">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-red-50 text-red-600 flex items-center justify-center shrink-0">
+            <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 id="reset-all-title" class="font-bold text-slate-900 text-sm">Verifikasi 1 dari 2</h3>
+            <p class="text-[11px] text-slate-500">Reset seluruh data setelah Prakerin selesai</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeResetAllDataModal()" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500 cursor-pointer">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-4">
+        <p id="reset-all-message" class="text-sm text-slate-700 leading-relaxed"></p>
+        <div id="reset-all-password-wrap" class="hidden">
+          <label for="reset-admin-password" class="block text-xs font-semibold text-slate-700 mb-1">Password Admin</label>
+          <input type="password" id="reset-admin-password" placeholder="Masukkan password Admin" autocomplete="current-password"
+            class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-red-500 outline-none" />
+          <p id="reset-password-error" class="hidden text-xs text-red-600 font-medium mt-1">Password Admin salah.</p>
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-1">
+          <button type="button" onclick="closeResetAllDataModal()"
+            class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 font-semibold text-sm hover:bg-slate-50 transition cursor-pointer">
+            Batal
+          </button>
+          <button type="button" id="btn-confirm-reset-all" onclick="confirmResetAllDataStep()"
+            class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white font-semibold text-sm transition cursor-pointer">
+            Lanjutkan
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL PENGATURAN ADMIN (UBAH SANDI & RESET DATA) -->
+  <div id="change-password-modal" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4" onclick="closeChangePasswordModal()">
+    <div class="bg-white rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl fade-in max-h-[90vh] flex flex-col" onclick="event.stopPropagation()">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between shrink-0">
+        <div>
+          <h3 class="font-bold text-slate-900 text-base">Pengaturan Admin</h3>
+          <p class="text-xs text-slate-500">Ubah sandi, format &amp; import data, serta reset seluruh data.</p>
+        </div>
+        <button type="button" onclick="closeChangePasswordModal()" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500 cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="px-5 pt-3 border-b border-slate-200 flex gap-2 shrink-0 overflow-x-auto">
+        <button type="button" id="tab-settings-password" onclick="switchSettingsTab('password')"
+          class="px-3.5 py-2 text-xs font-bold rounded-t-xl border-b-2 border-smk-700 text-smk-700 bg-smk-50/60 transition cursor-pointer whitespace-nowrap">
+          Ubah Sandi
+        </button>
+        <button type="button" id="tab-settings-import" onclick="switchSettingsTab('import')"
+          class="px-3.5 py-2 text-xs font-bold rounded-t-xl border-b-2 border-transparent text-slate-600 hover:text-slate-900 transition cursor-pointer whitespace-nowrap">
+          Format &amp; Import
+        </button>
+        <button type="button" id="tab-settings-reset" onclick="switchSettingsTab('reset')"
+          class="px-3.5 py-2 text-xs font-bold rounded-t-xl border-b-2 border-transparent text-red-600 hover:text-red-700 transition cursor-pointer whitespace-nowrap">
+          Reset Data
+        </button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-4">
+        <form id="form-change-password" class="space-y-4">
+          <div>
+            <label for="current-admin-password" class="block text-sm font-semibold text-slate-800 mb-1">Sandi Saat Ini</label>
+            <input type="password" id="current-admin-password" required autocomplete="current-password"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-smk-600 outline-none" />
+          </div>
+          <div>
+            <label for="new-admin-password" class="block text-sm font-semibold text-slate-800 mb-1">Sandi Baru</label>
+            <input type="password" id="new-admin-password" required minlength="6" autocomplete="new-password"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-smk-600 outline-none" />
+          </div>
+          <div>
+            <label for="confirm-admin-password" class="block text-sm font-semibold text-slate-800 mb-1">Konfirmasi Sandi Baru</label>
+            <input type="password" id="confirm-admin-password" required minlength="6" autocomplete="new-password"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-smk-600 outline-none" />
+          </div>
+          <p id="change-password-error" class="hidden text-xs text-red-600 font-medium"></p>
+          <div class="flex items-center justify-end gap-2 pt-2">
+            <button type="button" onclick="closeChangePasswordModal()"
+              class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 font-semibold text-sm hover:bg-slate-50 transition cursor-pointer">
+              Batal
+            </button>
+            <button type="submit"
+              class="px-4 py-2 rounded-xl bg-smk-700 hover:bg-smk-800 text-white font-semibold text-sm transition cursor-pointer">
+              Simpan Sandi
+            </button>
+          </div>
+        </form>
+
+        <div id="panel-settings-import" class="hidden space-y-4">
+          <div class="rounded-xl border border-indigo-200 bg-indigo-50/60 p-4 space-y-3">
+            <div>
+              <h4 class="text-sm font-bold text-slate-900">1. Guru Pendamping</h4>
+              <p class="text-xs text-slate-600">Unduh format CSV lalu impor data akun guru pendamping sekaligus.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="downloadMentorTemplate()"
+                class="inline-flex items-center justify-center gap-1.5 bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 font-semibold text-xs px-3.5 py-2 rounded-xl transition cursor-pointer">
+                <i data-lucide="download" class="w-4 h-4"></i>
+                <span>Download Format</span>
+              </button>
+              <button type="button" onclick="document.getElementById('import-mentor-file').click()"
+                class="inline-flex items-center justify-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs px-3.5 py-2 rounded-xl transition cursor-pointer">
+                <i data-lucide="upload" class="w-4 h-4"></i>
+                <span>Import Data Guru</span>
+              </button>
+              <input type="file" id="import-mentor-file" accept=".csv,.txt" class="hidden" onchange="handleImportMentorFile(event)" />
+            </div>
+          </div>
+
+          <div class="rounded-xl border border-blue-200 bg-blue-50/60 p-4 space-y-3">
+            <div>
+              <h4 class="text-sm font-bold text-slate-900">2. Data Siswa</h4>
+              <p class="text-xs text-slate-600">Unduh format CSV lalu impor data siswa, DU/DI, alamat, dan guru pembimbing.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="downloadSiswaTemplate()"
+                class="inline-flex items-center justify-center gap-1.5 bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 font-semibold text-xs px-3.5 py-2 rounded-xl transition cursor-pointer">
+                <i data-lucide="download" class="w-4 h-4"></i>
+                <span>Download Format</span>
+              </button>
+              <button type="button" onclick="document.getElementById('import-siswa-file').click()"
+                class="inline-flex items-center justify-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs px-3.5 py-2 rounded-xl transition cursor-pointer">
+                <i data-lucide="upload" class="w-4 h-4"></i>
+                <span>Import Data Siswa</span>
+              </button>
+              <input type="file" id="import-siswa-file" accept=".csv,.txt" class="hidden" onchange="handleImportSiswaFile(event)" />
+            </div>
+          </div>
+        </div>
+
+        <div id="panel-settings-reset" class="hidden space-y-4">
+          <div class="rounded-xl border border-red-200 bg-red-50/70 p-4 space-y-2">
+            <div class="flex items-center gap-2 text-red-700 font-bold text-sm">
+              <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0"></i>
+              <span>Hapus / Reset Seluruh Data</span>
+            </div>
+            <p class="text-xs text-red-800/90 leading-relaxed">
+              Digunakan setelah periode Prakerin selesai untuk menghapus seluruh data absensi, siswa, dan guru pendamping. Proses ini memerlukan <strong>2 kali verifikasi</strong> dan <strong>password Admin</strong>.
+            </p>
+          </div>
+          <div class="flex justify-end gap-2">
+            <button type="button" onclick="closeChangePasswordModal()"
+              class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 font-semibold text-sm hover:bg-slate-50 transition cursor-pointer">
+              Batal
+            </button>
+            <button type="button" onclick="closeChangePasswordModal(); openResetAllDataModal();"
+              class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white font-semibold text-sm transition cursor-pointer flex items-center gap-1.5">
+              <i data-lucide="trash-2" class="w-4 h-4"></i>
+              <span>Reset Semua Data</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFIKASI -->
+  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white px-4 py-2.5 rounded-xl shadow-lg flex items-center gap-2.5 text-sm font-medium fade-in">
+    <i id="toast-icon" data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+    <span id="toast-message">Berhasil disimpan</span>
+  </div>
+
+  <script>
+    // ==================== KONSTANTA & STATE ====================
+    const STORAGE_KEY = 'siabsen_prakerin_smk_data_v1';
+    const STUDENTS_STORAGE_KEY = 'siabsen_prakerin_smk_students_v1';
+    const ADMIN_PASSWORD_KEY = 'siabsen_prakerin_smk_admin_pwd_hash_v1';
+    const MENTORS_STORAGE_KEY = 'siabsen_prakerin_smk_mentors_v1';
+    const DEFAULT_ADMIN_USERNAME = 'admin';
+    const DEFAULT_ADMIN_PASSWORD = 'admin123';
+    const DEFAULT_MENTOR_PASSWORD = 'guru123';
+    const ABSEN_START_HOUR = 8;
+    const ABSEN_END_HOUR = 16;
+
+    const DEFAULT_MENTOR_LIST = [
+      { id: 'MNT-INIT-1', nama: 'Bpk. Andi Wijaya, S.Kom', username: 'andi.wijaya', passwordHash: '', passwordPlain: 'guru123', passwordMask: '••••••', createdAt: 1 },
+      { id: 'MNT-INIT-2', nama: 'Ibu Siti Aminah, S.Pd', username: 'siti.aminah', passwordHash: '', passwordPlain: 'guru123', passwordMask: '••••••', createdAt: 2 }
+    ];
+
+    const DEFAULT_SISWA_LIST = [
+      { id: 'SIS-INIT-0', nama: 'Ahmad Fauzi (XII TKJ 1)', dudi: 'PT. Telkom Indonesia - Banyuwangi', alamat: 'Jl. Basuki Rahmat No. 12', wa: '081234567890', mentorId: 'MNT-INIT-1' },
+      { id: 'SIS-INIT-1', nama: 'Siti Nurhaliza (XII RPL 2)', dudi: 'CV. Nusantara Digital Creative', alamat: 'Jl. Raya Muncar No. 45', wa: '081298765432', mentorId: 'MNT-INIT-1' },
+      { id: 'SIS-INIT-2', nama: 'Budi Santoso (XII TKR 1)', dudi: 'Bengkel Resmi Astra Motor', alamat: 'Jl. Diponegoro No. 8', wa: '085234567891', mentorId: 'MNT-INIT-2' },
+      { id: 'SIS-INIT-3', nama: 'Dewi Lestari (XII AKL 1)', dudi: 'Bank Jatim Cabang Utama', alamat: 'Jl. Jenderal Sudirman No. 21', wa: '085712345678', mentorId: 'MNT-INIT-2' },
+      { id: 'SIS-INIT-4', nama: 'Rizky Pratama (XII TKJ 2)', dudi: 'Diskominfo Kabupaten', alamat: 'Jl. A. Yani No. 100', wa: '082134567892', mentorId: 'MNT-INIT-1' }
+    ];
+
+    let isAdminLoggedIn = false;
+    let currentAuthUser = null;
+    let activeAdminSection = 'mentor';
+    let adminPasswordHashCache = null;
+    let cameraStream = null;
+    let currentFacingMode = 'user';
+    let capturedPhotoDataUrl = null;
+    let isCameraRequestInFlight = false;
+    let isCameraPermissionDenied = false;
+    let currentLocationText = '';
+    let isLocationReady = false;
+    let currentCoords = null;
+    let geoWatchId = null;
+    let lastGeocodeAt = 0;
+    let toastTimer = null;
+    let pendingDeleteAction = null;
+    let resetAllStep = 1;
+
+    function escapeHtml(text) {
+      const map = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' };
+      return String(text ?? '').replace(/[&<>"']/g, m => map[m]);
+    }
+
+    function formatWaLink(wa) {
+      let digits = String(wa || '').replace(/\D/g, '');
+      if (!digits) return '';
+      if (digits.startsWith('0')) {
+        digits = '62' + digits.slice(1);
+      } else if (digits.startsWith('8')) {
+        digits = '62' + digits;
+      }
+      return `https://wa.me/${digits}`;
+    }
+
+    function showToast(message, type = 'success') {
+      const toast = document.getElementById('toast');
+      const msgEl = document.getElementById('toast-message');
+      const iconEl = document.getElementById('toast-icon');
+      if (!toast || !msgEl) return;
+
+      msgEl.textContent = message;
+      if (iconEl) {
+        iconEl.setAttribute('data-lucide', type === 'warning' ? 'alert-triangle' : 'check-circle-2');
+        iconEl.className = type === 'warning' ? 'w-4 h-4 text-amber-400' : 'w-4 h-4 text-emerald-400';
+      }
+      toast.classList.remove('hidden');
+      if (window.lucide && typeof lucide.createIcons === 'function') lucide.createIcons();
+
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 3200);
+    }
+
+    // ==================== PENYIMPANAN LOKAL ====================
+    function loadLocalMentors() {
+      try {
+        const raw = localStorage.getItem(MENTORS_STORAGE_KEY);
+        return raw ? JSON.parse(raw) : [];
+      } catch (_) {
+        return [];
+      }
+    }
+
+    function saveLocalMentors(list) {
+      try {
+        localStorage.setItem(MENTORS_STORAGE_KEY, JSON.stringify(list));
+      } catch (_) {}
+    }
+
+    function getMentorsList() {
+      const local = loadLocalMentors();
+      if (local.length > 0) return local;
+      saveLocalMentors(DEFAULT_MENTOR_LIST);
+      return DEFAULT_MENTOR_LIST;
+    }
+
+    function getMentorNameById(mentorId) {
+      if (!mentorId) return '-';
+      const mentor = getMentorsList().find(m => m.id === mentorId);
+      return mentor ? mentor.nama : '-';
+    }
+
+    function loadLocalStudents() {
+      try {
+        const raw = localStorage.getItem(STUDENTS_STORAGE_KEY);
+        return raw ? JSON.parse(raw) : [];
+      } catch (_) {
+        return [];
+      }
+    }
+
+    function saveLocalStudents(list) {
+      try {
+        localStorage.setItem(STUDENTS_STORAGE_KEY, JSON.stringify(list));
+      } catch (_) {}
+    }
+
+    function getStudentsList() {
+      const local = loadLocalStudents();
+      if (local.length > 0) return local;
+      saveLocalStudents(DEFAULT_SISWA_LIST);
+      return DEFAULT_SISWA_LIST;
+    }
+
+    function loadLocalAttendance() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : [];
+      } catch (_) {
+        return [];
+      }
+    }
+
+    function saveLocalAttendance(data) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      } catch (_) {}
+    }
+
+    function loadAttendanceData() {
+      return loadLocalAttendance();
+    }
+
+    // ==================== DROPDOWN & FORM SISWA ====================
+    function populateSiswaSelect() {
+      const sel = document.getElementById('input-nama');
+      if (!sel) return;
+      const currentVal = sel.value;
+      const students = getStudentsList();
+      sel.innerHTML = '<option value="">-- Pilih Nama Lengkap Siswa --</option>' +
+        students.map(s => `<option value="${escapeHtml(s.nama)}" data-dudi="${escapeHtml(s.dudi)}">${escapeHtml(s.nama)}</option>`).join('');
+      if (currentVal) sel.value = currentVal;
+      onSelectSiswaNama();
+    }
+
+    function onSelectSiswaNama() {
+      const sel = document.getElementById('input-nama');
+      const dudiInput = document.getElementById('input-dudi');
+      if (!sel || !dudiInput) return;
+      const opt = sel.options[sel.selectedIndex];
+      dudiInput.value = opt && opt.dataset.dudi ? opt.dataset.dudi : '';
+      renderSiswaTodayList();
+      updateSubmitButtonState();
+    }
+
+    function populateMentorDropdowns() {
+      const mentors = getMentorsList();
+      const optionsHtml = mentors.map(m => `<option value="${escapeHtml(m.id)}">${escapeHtml(m.nama)}</option>`).join('');
+
+      const filterSiswa = document.getElementById('siswa-filter-mentor');
+      const filterRekap = document.getElementById('rekap-filter-mentor');
+      const modalSiswa = document.getElementById('modal-siswa-mentor');
+
+      if (filterSiswa) {
+        const prev = filterSiswa.value;
+        filterSiswa.innerHTML = '<option value="">-- Semua Guru Pembimbing --</option>' + optionsHtml;
+        if (prev) filterSiswa.value = prev;
+      }
+      if (filterRekap) {
+        const prev = filterRekap.value;
+        filterRekap.innerHTML = '<option value="">-- Semua Guru --</option>' + optionsHtml;
+        if (prev) filterRekap.value = prev;
+      }
+      if (modalSiswa) {
+        const prev = modalSiswa.value;
+        modalSiswa.innerHTML = '<option value="">-- Belum Ditentukan --</option>' + optionsHtml;
+        if (prev) modalSiswa.value = prev;
+      }
+    }
+
+    // ==================== LOKASI GPS REAL-TIME ====================
+    function fetchRealtimeLocation() {
+      const el = document.getElementById('live-location-text');
+      const hiddenLoc = document.getElementById('input-lokasi');
+      const badge = document.getElementById('status-lokasi-badge');
+      const box = document.getElementById('live-location-box');
+      if (!el) return;
+
+      const setLocationState = (ready, text, labelBadge) => {
+        isLocationReady = ready;
+        currentLocationText = ready ? text : '';
+        el.textContent = text;
+        if (hiddenLoc) hiddenLoc.value = ready ? text : '';
+        if (badge) {
+          badge.textContent = labelBadge;
+          badge.className = ready
+            ? 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700'
+            : 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-700';
+        }
+        if (box) {
+          box.className = ready
+            ? 'flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl border border-emerald-200 bg-emerald-50/60 text-xs sm:text-sm text-slate-800 transition'
+            : 'flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl border border-amber-200 bg-amber-50/60 text-xs sm:text-sm text-slate-700 transition';
+        }
+        updateSubmitButtonState();
+      };
+
+      const isInsecureContext = !window.isSecureContext && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1';
+      if (isInsecureContext) {
+        setLocationState(false, 'Buka aplikasi melalui HTTPS atau localhost agar GPS diizinkan browser', 'Perlu HTTPS');
+        return;
+      }
+
+      if (!navigator.geolocation) {
+        setLocationState(false, 'Browser tidak mendukung GPS (wajib aktif)', 'GPS Tidak Didukung');
+        return;
+      }
+
+      setLocationState(false, 'Mendeteksi lokasi GPS...', 'Menunggu GPS');
+
+      const applyPosition = async (pos) => {
+        const lat = pos.coords.latitude.toFixed(6);
+        const lng = pos.coords.longitude.toFixed(6);
+        const acc = Math.round(pos.coords.accuracy || 0);
+        currentCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: acc };
+
+        const coordLabel = `${lat}, ${lng} (±${acc}m)`;
+        setLocationState(true, `GPS: ${coordLabel}`, 'GPS Aktif');
+
+        const now = Date.now();
+        if (now - lastGeocodeAt > 15000) {
+          lastGeocodeAt = now;
+          try {
+            const resp = await fetch(
+              `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}`,
+              { headers: { 'Accept': 'application/json' } }
+            );
+            if (resp.ok) {
+              const data = await resp.json();
+              if (data && data.display_name) {
+                const shortAddr = data.display_name.split(',').slice(0, 3).join(',').trim();
+                setLocationState(true, `${shortAddr} (${lat}, ${lng})`, 'GPS Aktif');
+              }
+            }
+          } catch (_) {}
+        }
+      };
+
+      const handleGeoError = (err) => {
+        if (!err) {
+          setLocationState(false, 'Gagal mendeteksi lokasi — coba klik Perbarui Lokasi', 'GPS Gagal');
+          return;
+        }
+        if (err.code === 1) {
+          setLocationState(false, 'Izin lokasi diblokir browser — klik ikon gembok di URL lalu pilih Izinkan Lokasi', 'Izin Ditolak');
+        } else if (err.code === 2) {
+          setLocationState(false, 'Sinyal lokasi tidak tersedia — pastikan Wi-Fi & Layanan Lokasi laptop aktif', 'GPS Tidak Tersedia');
+        } else if (err.code === 3) {
+          setLocationState(false, 'Waktu pencarian lokasi habis — klik Perbarui Lokasi', 'GPS Timeout');
+        } else {
+          setLocationState(false, 'GPS belum terkunci — sedang mencari sinyal real-time...', 'GPS Wajib');
+        }
+      };
+
+      // Percobaan pertama: akurasi tinggi
+      navigator.geolocation.getCurrentPosition(applyPosition, () => {
+        // Fallback otomatis untuk laptop (lokasi jaringan/Wi-Fi)
+        navigator.geolocation.getCurrentPosition(applyPosition, handleGeoError, {
+          enableHighAccuracy: false,
+          timeout: 15000,
+          maximumAge: 30000
+        });
+      }, {
+        enableHighAccuracy: true,
+        timeout: 8000,
+        maximumAge: 0
+      });
+
+      if (geoWatchId !== null && navigator.geolocation.clearWatch) {
+        navigator.geolocation.clearWatch(geoWatchId);
+      }
+      geoWatchId = navigator.geolocation.watchPosition(applyPosition, () => {}, {
+        enableHighAccuracy: false,
+        timeout: 15000,
+        maximumAge: 10000
+      });
+    }
+
+    // ==================== KAMERA LANGSUNG ====================
+    function stopCamera() {
+      if (cameraStream) {
+        cameraStream.getTracks().forEach(t => t.stop());
+        cameraStream = null;
+      }
+      const video = document.getElementById('camera-video');
+      if (video) {
+        video.srcObject = null;
+        video.classList.add('hidden');
+      }
+    }
+
+    async function startCamera(isAuto = false, forcePrompt = false) {
+      if (isCameraRequestInFlight) return;
+      if (isAuto && (cameraStream || isCameraPermissionDenied)) return;
+
+      const badge = document.getElementById('status-foto-badge');
+      const errBox = document.getElementById('camera-error');
+      const errText = document.getElementById('camera-error-text');
+      const placeholder = document.getElementById('camera-placeholder');
+      const preview = document.getElementById('photo-preview');
+      const video = document.getElementById('camera-video');
+      const btnOpen = document.getElementById('btn-open-camera');
+      const btnCapture = document.getElementById('btn-capture-photo');
+      const btnSwitch = document.getElementById('btn-switch-camera');
+
+      if (!isAuto) {
+        isCameraPermissionDenied = false;
+        if (errBox) errBox.classList.add('hidden');
+      }
+      stopCamera();
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        if (badge) {
+          badge.textContent = 'Kamera tidak didukung';
+          badge.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-700 transition';
+        }
+        return;
+      }
+
+      isCameraRequestInFlight = true;
+      try {
+        const videoConstraint = forcePrompt ? true : { facingMode: currentFacingMode };
+        try {
+          cameraStream = await navigator.mediaDevices.getUserMedia({ video: videoConstraint, audio: false });
+        } catch (constraintErr) {
+          if (constraintErr && constraintErr.name === 'OverconstrainedError') {
+            cameraStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+          } else {
+            throw constraintErr;
+          }
+        }
+        isCameraPermissionDenied = false;
+        video.srcObject = cameraStream;
+        await video.play().catch(() => {});
+        video.classList.toggle('mirror-video', currentFacingMode === 'user');
+        placeholder.classList.add('hidden');
+        preview.classList.add('hidden');
+        video.classList.remove('hidden');
+        errBox.classList.add('hidden');
+
+        if (badge) {
+          badge.textContent = 'Kamera aktif';
+          badge.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 transition';
+        }
+
+        btnOpen.classList.add('hidden');
+        btnOpen.classList.remove('flex');
+        btnCapture.classList.remove('hidden');
+        btnCapture.classList.add('flex');
+        btnSwitch.classList.remove('hidden');
+        btnSwitch.classList.add('flex');
+      } catch (err) {
+        if (err && (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError')) {
+          isCameraPermissionDenied = true;
+        }
+        if (badge) {
+          badge.textContent = 'Kamera siaga';
+          badge.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 transition';
+        }
+        btnOpen.classList.remove('hidden');
+        btnOpen.classList.add('flex');
+        if (!isAuto && errText && errBox) {
+          errText.textContent = 'Kamera belum dapat diakses oleh browser. Pastikan izin kamera situs diaktifkan di pengaturan browser.';
+          errBox.classList.remove('hidden');
+        }
+      } finally {
+        isCameraRequestInFlight = false;
+      }
+    }
+
+    function scheduleAutoCamera() {
+      if (window.location.hash === '#admin' || capturedPhotoDataUrl || cameraStream || isCameraPermissionDenied) return;
+      startCamera(true);
+    }
+
+    function switchCameraFacing() {
+      currentFacingMode = currentFacingMode === 'user' ? 'environment' : 'user';
+      startCamera();
+    }
+
+    function capturePhoto() {
+      const video = document.getElementById('camera-video');
+      const canvas = document.getElementById('camera-canvas');
+      const preview = document.getElementById('photo-preview');
+      if (!video || !canvas || !cameraStream) return;
+
+      const w = video.videoWidth || 640;
+      const h = video.videoHeight || 480;
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+
+      ctx.save();
+      if (currentFacingMode === 'user') {
+        ctx.translate(w, 0);
+        ctx.scale(-1, 1);
+      }
+      ctx.drawImage(video, 0, 0, w, h);
+      ctx.restore();
+
+      const nama = document.getElementById('input-nama').value || 'Siswa Prakerin';
+      const dudi = document.getElementById('input-dudi').value || 'DU/DI';
+      const now = new Date();
+      const stamp = `${now.toLocaleDateString('id-ID')} ${now.toLocaleTimeString('id-ID', { hour12: false })}`;
+
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
+      ctx.fillRect(0, h - 78, w, 78);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 16px Inter, sans-serif';
+      ctx.fillText(`${nama} — ${dudi}`, 14, h - 50);
+      ctx.font = '13px Inter, sans-serif';
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillText(`${stamp} | ${currentLocationText}`, 14, h - 24);
+
+      capturedPhotoDataUrl = canvas.toDataURL('image/jpeg', 0.82);
+      preview.src = capturedPhotoDataUrl;
+      preview.classList.remove('hidden');
+
+      stopCamera();
+      updatePhotoUI(true);
+      updateSubmitButtonState();
+    }
+
+    function retakePhoto() {
+      capturedPhotoDataUrl = null;
+      updatePhotoUI(false);
+      updateSubmitButtonState();
+      startCamera();
+    }
+
+    function updatePhotoUI(hasPhoto) {
+      const badge = document.getElementById('status-foto-badge');
+      const btnOpen = document.getElementById('btn-open-camera');
+      const btnCapture = document.getElementById('btn-capture-photo');
+      const btnSwitch = document.getElementById('btn-switch-camera');
+      const btnRetake = document.getElementById('btn-retake-photo');
+
+      btnCapture.classList.add('hidden');
+      btnCapture.classList.remove('flex');
+      btnSwitch.classList.add('hidden');
+      btnSwitch.classList.remove('flex');
+
+      if (hasPhoto) {
+        badge.textContent = 'Foto langsung siap';
+        badge.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700';
+        btnOpen.classList.add('hidden');
+        btnRetake.classList.remove('hidden');
+        btnRetake.classList.add('flex');
+      } else {
+        badge.textContent = 'Kamera langsung';
+        badge.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 transition';
+        btnOpen.classList.remove('hidden');
+        btnRetake.classList.add('hidden');
+        btnRetake.classList.remove('flex');
+      }
+    }
+
+    // ==================== NAVIGASI ROLE ====================
+    function switchRole(role) {
+      const viewSiswa = document.getElementById('view-siswa');
+      const viewLogin = document.getElementById('view-admin-login');
+      const viewDash = document.getElementById('view-admin-dashboard');
+      const headerSettingsBtn = document.getElementById('header-settings-btn');
+      const portalStatusDot = document.getElementById('portal-status-dot');
+
+      viewSiswa.classList.add('hidden');
+      viewLogin.classList.add('hidden');
+      viewDash.classList.add('hidden');
+
+      if (role === 'admin') {
+        stopCamera();
+        if (window.location.hash !== '#admin') window.location.hash = '#admin';
+        if (isAdminLoggedIn && currentAuthUser) {
+          const isMentor = currentAuthUser.role === 'mentor';
+          const headingEl = document.getElementById('dashboard-heading');
+          const subheadingEl = document.getElementById('dashboard-subheading');
+          const tabGrid = document.getElementById('admin-tab-cards-grid');
+          const cardMentor = document.getElementById('card-tab-mentor');
+          const filterSiswaWrap = document.getElementById('siswa-filter-mentor-wrap');
+          const mentorBadgeWrap = document.getElementById('siswa-mentor-badge-wrap');
+          const mentorBadgeText = document.getElementById('siswa-mentor-badge-text');
+          const siswaTitle = document.getElementById('siswa-section-title');
+          const siswaSubtitle = document.getElementById('siswa-section-subtitle');
+          const rekapTitle = document.getElementById('rekap-section-title');
+          const rekapSubtitle = document.getElementById('rekap-section-subtitle');
+          const rekapExportText = document.getElementById('rekap-export-btn-text');
+          const rekapFiltersGrid = document.getElementById('rekap-filters-grid');
+          const rekapFilterMentorWrap = document.getElementById('rekap-filter-mentor-wrap');
+          const filterSiswa = document.getElementById('siswa-filter-mentor');
+          const filterRekap = document.getElementById('rekap-filter-mentor');
+
+          if (headerSettingsBtn) {
+            headerSettingsBtn.classList.toggle('hidden', isMentor);
+            headerSettingsBtn.classList.toggle('flex', !isMentor);
+          }
+          if (portalStatusDot) portalStatusDot.classList.add('hidden');
+          if (headingEl) {
+            headingEl.textContent = isMentor ? 'Dashboard Guru Pendamping' : 'Dashboard Admin Prakerin';
+          }
+          if (subheadingEl) {
+            subheadingEl.textContent = isMentor
+              ? `Masuk sebagai ${currentAuthUser.nama} (${currentAuthUser.username}) — Menampilkan siswa bimbingan Anda.`
+              : 'Pilih menu di bawah untuk mengelola Guru Pembimbing, Data Siswa, atau Rekap Absensi.';
+          }
+          if (tabGrid) {
+            tabGrid.className = isMentor
+              ? 'grid grid-cols-1 sm:grid-cols-2 gap-4'
+              : 'grid grid-cols-1 sm:grid-cols-3 gap-4';
+          }
+          if (cardMentor) {
+            cardMentor.classList.toggle('hidden', isMentor);
+          }
+          if (filterSiswaWrap) filterSiswaWrap.classList.toggle('hidden', isMentor);
+          const siswaActionsBar = document.getElementById('siswa-actions-bar');
+          const btnAddSiswa = document.getElementById('btn-add-siswa');
+          const siswaThAksi = document.getElementById('siswa-th-aksi');
+          const siswaEmptySub = document.getElementById('admin-siswa-empty-sub');
+          if (siswaActionsBar) siswaActionsBar.classList.toggle('hidden', isMentor);
+          if (btnAddSiswa) btnAddSiswa.classList.toggle('hidden', isMentor);
+          if (siswaThAksi) siswaThAksi.classList.toggle('hidden', isMentor);
+          if (siswaEmptySub) siswaEmptySub.classList.toggle('hidden', isMentor);
+          if (mentorBadgeWrap) {
+            mentorBadgeWrap.classList.add('hidden');
+            mentorBadgeWrap.classList.remove('inline-flex');
+          }
+          if (siswaTitle) siswaTitle.textContent = isMentor ? 'Data Siswa' : '2. Data Siswa';
+          if (siswaSubtitle) {
+            siswaSubtitle.textContent = isMentor
+              ? 'Daftar siswa yang terdaftar di bawah bimbingan Anda.'
+              : 'Pilih nama guru pembimbing untuk menampilkan atau menambahkan siswa bimbingannya.';
+          }
+          if (rekapTitle) rekapTitle.textContent = isMentor ? 'Rekap Absensi Siswa' : '3. Rekap Absensi';
+          if (rekapSubtitle) {
+            rekapSubtitle.textContent = isMentor
+              ? 'Pantau dan ekspor rekapitulasi kehadiran siswa.'
+              : 'Pantau dan ekspor rekapitulasi kehadiran siswa berdasarkan guru pembimbing.';
+          }
+          if (rekapExportText) {
+            rekapExportText.textContent = isMentor ? 'Export Excel' : 'Export Excel (Guru Terpilih)';
+          }
+          if (rekapFilterMentorWrap) rekapFilterMentorWrap.classList.toggle('hidden', isMentor);
+          if (rekapFiltersGrid) {
+            rekapFiltersGrid.className = isMentor
+              ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3'
+              : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3';
+          }
+
+          viewDash.classList.remove('hidden');
+          populateMentorDropdowns();
+
+          if (filterSiswa) {
+            filterSiswa.value = isMentor ? currentAuthUser.id : filterSiswa.value;
+            filterSiswa.disabled = isMentor;
+          }
+          if (filterRekap) {
+            filterRekap.value = isMentor ? currentAuthUser.id : filterRekap.value;
+            filterRekap.disabled = isMentor;
+          }
+
+          renderAdminMentorsTable();
+          renderAdminSiswaTable();
+          renderAdminDashboard();
+
+          const targetSection = isMentor && (window.activeAdminSection === 'mentor' || activeAdminSection === 'mentor')
+            ? 'rekap'
+            : (window.activeAdminSection || activeAdminSection);
+          if (typeof window.switchAdminSection === 'function') {
+            window.switchAdminSection(targetSection);
+          }
+        } else {
+          if (headerSettingsBtn) {
+            headerSettingsBtn.classList.add('hidden');
+            headerSettingsBtn.classList.remove('flex');
+          }
+          if (portalStatusDot) portalStatusDot.classList.remove('hidden');
+          const userEl = document.getElementById('input-admin-username');
+          if (userEl) userEl.value = '';
+          document.getElementById('input-admin-pin').value = '';
+          document.getElementById('login-error').classList.add('hidden');
+          viewLogin.classList.remove('hidden');
+        }
+      } else {
+        if (headerSettingsBtn) {
+          headerSettingsBtn.classList.add('hidden');
+          headerSettingsBtn.classList.remove('flex');
+        }
+        if (portalStatusDot) portalStatusDot.classList.remove('hidden');
+        isAdminLoggedIn = false;
+        currentAuthUser = null;
+        if (window.location.hash === '#admin') {
+          try { window.location.hash = ''; } catch (_) {}
+        }
+        viewSiswa.classList.remove('hidden');
+        renderSiswaTodayList();
+        scheduleAutoCamera();
+      }
+      if (window.lucide && typeof lucide.createIcons === 'function') lucide.createIcons();
+    }
+
+    function toggleRoleFromLogo() {
+      if (window.location.hash === '#admin') {
+        switchRole('siswa');
+      } else {
+        switchRole('admin');
+      }
+    }
+
+    function checkUrlRoute() {
+      if (window.location.hash === '#admin') {
+        switchRole('admin');
+      } else {
+        switchRole('siswa');
+      }
+    }
+
+    // ==================== JAM & VALIDASI ABSENSI ====================
+    function isWithinAbsenWindow(date = new Date()) {
+      const hour = date.getHours();
+      return hour >= ABSEN_START_HOUR && hour < ABSEN_END_HOUR;
+    }
+
+    function isAfterAbsenDeadline(date = new Date()) {
+      return date.getHours() >= ABSEN_END_HOUR;
+    }
+
+    function getTodayISO() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function getDayNameID(isoDate) {
+      if (!isoDate) return '-';
+      const parts = String(isoDate).split('-');
+      if (parts.length !== 3) return '-';
+      const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+      if (isNaN(d.getTime())) return '-';
+      return d.toLocaleDateString('id-ID', { weekday: 'long' });
+    }
+
+    function formatHariTanggalWaktu(isoDate, waktu) {
+      const hari = getDayNameID(isoDate);
+      const tgl = isoDate || '-';
+      const jam = waktu || '-';
+      return `${hari}, ${tgl}, ${jam}`;
+    }
+
+    function updateLiveClock() {
+      const now = new Date();
+      const optionsDate = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' };
+      document.getElementById('live-date').textContent = now.toLocaleDateString('id-ID', optionsDate);
+      document.getElementById('live-clock').textContent = now.toLocaleTimeString('id-ID', {
+        hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false
+      }).replace(/\./g, ':');
+
+      const badge = document.getElementById('absen-window-badge');
+      const warning = document.getElementById('absen-time-warning');
+      const warningText = document.getElementById('absen-time-warning-text');
+
+      if (isWithinAbsenWindow(now)) {
+        badge.textContent = 'Absen Dibuka (08:00 - 16:00)';
+        badge.className = 'text-[10px] font-semibold mt-1 inline-block px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-100 border border-emerald-400/30';
+        warning.classList.add('hidden');
+      } else if (now.getHours() < ABSEN_START_HOUR) {
+        badge.textContent = 'Belum Dibuka (08:00 - 16:00)';
+        badge.className = 'text-[10px] font-semibold mt-1 inline-block px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-100 border border-amber-400/30';
+        warning.className = 'rounded-xl border border-amber-200 bg-amber-50 text-amber-800 px-4 py-3 text-xs sm:text-sm font-medium flex items-start gap-2.5';
+        warningText.textContent = 'Absensi harian dibuka pukul 08:00 - 16:00 WIB. Saat ini belum memasuki jam absensi.';
+      } else {
+        badge.textContent = 'Absen Ditutup (Otomatis Alfa)';
+        badge.className = 'text-[10px] font-semibold mt-1 inline-block px-2 py-0.5 rounded-full bg-rose-500/30 text-rose-100 border border-rose-400/40';
+        warning.className = 'rounded-xl border border-rose-200 bg-rose-50 text-rose-800 px-4 py-3 text-xs sm:text-sm font-medium flex items-start gap-2.5';
+        warningText.textContent = 'Batas waktu absensi (08:00 - 16:00 WIB) telah berakhir. Siswa yang belum absen otomatis tercatat Alfa.';
+      }
+      updateSubmitButtonState();
+    }
+
+    function updateSubmitButtonState() {
+      const nama = document.getElementById('input-nama').value.trim();
+      const dudi = document.getElementById('input-dudi').value.trim();
+      const btnSubmit = document.getElementById('btn-submit-absen');
+      btnSubmit.disabled = !(nama && dudi && capturedPhotoDataUrl && isWithinAbsenWindow() && isLocationReady);
+    }
+
+    function getStatusBadgeClass(status) {
+      if (status === 'Izin') return 'bg-amber-100 text-amber-700';
+      if (status === 'Sakit') return 'bg-rose-100 text-rose-700';
+      if (status === 'Alfa') return 'bg-slate-200 text-slate-800';
+      return 'bg-emerald-100 text-emerald-700';
+    }
+
+    function renderSiswaTodayList() {
+      const container = document.getElementById('siswa-today-list');
+      const badge = document.getElementById('today-count-badge');
+      if (!container) return;
+
+      const selectedDudi = (document.getElementById('input-dudi')?.value || '').trim();
+      const today = getTodayISO();
+
+      if (!selectedDudi) {
+        if (badge) badge.textContent = '0 Absen';
+        container.innerHTML = `
+          <div class="text-center py-8 px-4 rounded-xl border border-dashed border-slate-200 text-slate-400">
+            <i data-lucide="building-2" class="w-8 h-8 mx-auto mb-2 text-slate-300"></i>
+            <p class="text-xs font-semibold text-slate-500">Pilih nama siswa terlebih dahulu</p>
+            <p class="text-[11px] mt-0.5">Riwayat hari ini akan menampilkan data sesuai satu DU/DI yang dipilih.</p>
+          </div>`;
+        if (window.lucide && typeof lucide.createIcons === 'function') lucide.createIcons();
+        return;
+      }
+
+      const todayRecords = loadAttendanceData().filter(item =>
+        item.tanggal === today &&
+        String(item.dudi || '').trim().toLowerCase() === selectedDudi.toLowerCase()
+      );
+      if (badge) badge.textContent = `${todayRecords.length} Absen`;
+
+      if (todayRecords.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-8 px-4 rounded-xl border border-dashed border-slate-200 text-slate-400">
+            <i data-lucide="calendar-x" class="w-8 h-8 mx-auto mb-2 text-slate-300"></i>
+            <p class="text-xs font-semibold text-slate-500">Belum ada absensi hari ini di ${escapeHtml(selectedDudi)}</p>
+            <p class="text-[11px] mt-0.5">Kirim formulir di atas untuk mencatat kehadiran.</p>
+          </div>`;
+        if (window.lucide && typeof lucide.createIcons === 'function') lucide.createIcons();
+        return;
+      }
+
+      container.innerHTML = todayRecords.map(item => {
+        const status = item.status || 'Hadir';
+        return `
+          <div class="flex items-center gap-3 p-3 rounded-xl border border-slate-200 bg-slate-50/70">
+            ${item.foto
+              ? `<img src="${item.foto}" alt="Bukti Foto" class="w-12 h-12 rounded-lg object-cover border border-slate-200 shrink-0" />`
+              : `<div class="w-12 h-12 rounded-lg bg-slate-200 text-slate-500 flex items-center justify-center shrink-0 text-xs font-bold">--</div>`
+            }
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center justify-between gap-2">
+                <p class="text-sm font-bold text-slate-900 truncate">${escapeHtml(item.nama)}</p>
+                <span class="shrink-0 text-[11px] font-bold px-2 py-0.5 rounded-full ${getStatusBadgeClass(status)}">${escapeHtml(status)}</span>
+              </div>
+              <p class="text-xs text-slate-600 truncate">${escapeHtml(item.dudi)}</p>
+              <p class="text-[11px] text-slate-400 tabular-nums mt-0.5">${escapeHtml(item.waktu || '')} • ${escapeHtml(item.lokasi || '-')}</p>
+            </div>
+          </div>`;
+      }).join('');
+      if (window.lucide && typeof lucide.createIcons === 'function') lucide.createIcons();
+    }
+
+    document.getElementById('form-absensi').addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (!isWithinAbsenWindow()) {
+        showToast('Absensi hanya dapat dilakukan pada pukul 08:00 - 16:00 WIB.', 'warning');
+        return;
+      }
+      const nama = document.getElementById('input-nama').value.trim();
+      const dudi = document.getElementById('input-dudi').value.trim();
+      if (!nama || !dudi) return;
+      if (!isLocationReady || !currentLocationText) {
+        showToast('Lokasi GPS wajib aktif sebelum mengirim absensi!', 'warning');
+        fetchRealtimeLocation();
+        return;
+      }
+      if (!capturedPhotoDataUrl) {
+        showToast('Wajib mengambil foto langsung melalui kamera!', 'warning');
+        return;
+      }
+
+      const now = new Date();
+      const record = {
+        id: 'ABS-' + Date.now(),
+        nama,
+        dudi,
+        status: 'Hadir',
+        lokasi: currentLocationText,
+        coords: currentCoords,
+        tanggal: getTodayISO(),
+        waktu: now.toLocaleTimeString('id-ID', { hour12: false }).replace(/\./g, ':'),
+        foto: capturedPhotoDataUrl,
+        createdAt: Date.now()
+      };
+
+      const local = loadLocalAttendance();
+      local.unshift(record);
+      saveLocalAttendance(local);
+
+      capturedPhotoDataUrl = null;
+      updatePhotoUI(false);
+      const preview = document.getElementById('photo-preview');
+      const placeholder = document.getElementById('camera-placeholder');
+      if (preview) { preview.src = ''; preview.classList.add('hidden'); }
+      if (placeholder) placeholder.classList.remove('hidden');
+      this.reset();
+      document.getElementById('input-status').value = 'Hadir';
+      onSelectSiswaNama();
+      renderSiswaTodayList();
+      showToast('Absensi berhasil dikirim!');
+      scheduleAutoCamera();
+    });
+
+    // ==================== AUTENTIKASI ADMIN ====================
+    async function hashPassword(password) {
+      const value = String(password || '');
+      try {
+        if (window.crypto && window.crypto.subtle && window.TextEncoder) {
+          const buf = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(value));
+          return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+        }
+      } catch (_) {}
+      return 'plain:' + value;
+    }
+
+    function getStoredAdminPasswordHash() {
+      if (adminPasswordHashCache) return adminPasswordHashCache;
+      try {
+        return localStorage.getItem(ADMIN_PASSWORD_KEY);
+      } catch (_) {
+        return null;
+      }
+    }
+
+    async function verifyAdminPassword(inputPassword) {
+      const inputHash = await hashPassword(inputPassword);
+      const storedHash = getStoredAdminPasswordHash();
+      if (storedHash) {
+        return inputHash === storedHash;
+      }
+      return inputPassword === DEFAULT_ADMIN_PASSWORD;
+    }
+
+    async function authenticateUser(username, inputPassword) {
+      const uname = String(username || '').trim().toLowerCase();
+      if (!uname || !inputPassword) return null;
+
+      if (uname === DEFAULT_ADMIN_USERNAME) {
+        const ok = await verifyAdminPassword(inputPassword);
+        if (ok) {
+          return { role: 'admin', id: 'ADMIN', nama: 'Administrator', username: DEFAULT_ADMIN_USERNAME };
+        }
+        return null;
+      }
+
+      const inputHash = await hashPassword(inputPassword);
+      const mentor = getMentorsList().find(m => String(m.username || '').trim().toLowerCase() === uname);
+      if (!mentor) return null;
+
+      const isValidMentor = mentor.passwordHash
+        ? mentor.passwordHash === inputHash
+        : (String(mentor.id || '').startsWith('MNT-INIT-') && inputPassword === DEFAULT_MENTOR_PASSWORD);
+
+      if (isValidMentor) {
+        return { role: 'mentor', id: mentor.id, nama: mentor.nama, username: mentor.username };
+      }
+      return null;
+    }
+
+    document.getElementById('form-admin-login').addEventListener('submit', async function (e) {
+      e.preventDefault();
+      const username = document.getElementById('input-admin-username').value;
+      const pin = document.getElementById('input-admin-pin').value;
+      const err = document.getElementById('login-error');
+      const authUser = await authenticateUser(username, pin);
+      if (authUser) {
+        err.classList.add('hidden');
+        isAdminLoggedIn = true;
+        currentAuthUser = authUser;
+        window.currentAuthRole = authUser.role;
+        activeAdminSection = authUser.role === 'mentor' ? 'rekap' : 'mentor';
+        window.activeAdminSection = activeAdminSection;
+        this.reset();
+        switchRole('admin');
+        showToast(authUser.role === 'admin'
+          ? 'Berhasil masuk sebagai Admin.'
+          : `Berhasil masuk sebagai ${authUser.nama}.`);
+      } else {
+        err.classList.remove('hidden');
+      }
+    });
+
+    function logoutAdmin() {
+      isAdminLoggedIn = false;
+      currentAuthUser = null;
+      window.currentAuthRole = null;
+      const filterSiswa = document.getElementById('siswa-filter-mentor');
+      const filterRekap = document.getElementById('rekap-filter-mentor');
+      if (filterSiswa) { filterSiswa.disabled = false; filterSiswa.value = ''; }
+      if (filterRekap) { filterRekap.disabled = false; filterRekap.value = ''; }
+      switchRole('admin');
+      showToast('Anda telah keluar.');
+    }
+
+    // ==================== 1. TABEL & MODAL GURU PENDAMPING ====================
+    function renderAdminMentorsTable() {
+      const tbody = document.getElementById('admin-mentor-table-body');
+      const empty = document.getElementById('admin-mentor-empty');
+      const statMentorEl = document.getElementById('stat-mentor');
+      if (!tbody || !empty) return;
+
+      const mentors = getMentorsList();
+      if (statMentorEl) statMentorEl.textContent = mentors.length;
+
+      if (mentors.length === 0) {
+        tbody.innerHTML = '';
+        empty.classList.remove('hidden');
+      } else {
+        empty.classList.add('hidden');
+        tbody.innerHTML = mentors.map((m, idx) => {
+          const displayPwd = m.passwordPlain
+            ? m.passwordPlain
+            : (String(m.id || '').startsWith('MNT-INIT-') ? DEFAULT_MENTOR_PASSWORD : (m.passwordMask || '-'));
+          return `
+          <tr class="hover:bg-slate-50 transition">
+            <td class="px-4 py-3 text-center text-slate-500 font-medium">${idx + 1}</td>
+            <td class="px-4 py-3 font-semibold text-slate-900">${escapeHtml(m.nama)}</td>
+            <td class="px-4 py-3 text-slate-700">${escapeHtml(m.username)}</td>
+            <td class="px-4 py-3 text-slate-700 font-mono text-xs">${escapeHtml(displayPwd)}</td>
+            <td class="px-4 py-3 text-center whitespace-nowrap">
+              <button type="button" onclick="openEditMentorModal('${m.id}')"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-100 text-xs font-semibold transition cursor-pointer">
+                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                <span>Edit</span>
+              </button>
+            </td>
+          </tr>`;
+        }).join('');
+      }
+      if (window.lucide && typeof lucide.createIcons === 'function') lucide.createIcons();
+    }
+
+    function openAddMentorModal() {
+      document.getElementById('mentor-modal-title').textContent = 'Tambah Guru Pendamping';
+      document.getElementById('modal-mentor-id').value = '';
+      document.getElementById('modal-mentor-nama').value = '';
+      document.getElementById('modal-mentor-username').value = '';
+      document.getElementById('modal-mentor-password').value = '';
+      document.getElementById('modal-mentor-password').required = true;
+      document.getElementById('modal-mentor-pwd-hint').textContent = '(Min. 6 karakter)';
+      const delBtn = document.getElementById('btn-delete-mentor-modal');
+      if (delBtn) { delBtn.classList.add('hidden'); delBtn.classList.remove('flex'); }
+      document.getElementById('mentor-form-modal').classList.remove('hidden');
+      if (window.lucide && typeof lucide.createIcons === 'function') lucide.createIcons();
+    }
+
+    function openEditMentorModal(id) {
+      const mentor = getMentorsList().find(m => m.id === id);
+      if (!mentor) return;
+      document.getElementById('mentor-modal-title').textContent = 'Edit Guru Pendamping';
+      document.getElementById('modal-mentor-id').value = mentor.id;
+      document.getElementById('modal-mentor-nama').value = mentor.nama;
+      document.getElementById('modal-mentor-username').value = mentor.username;
+      document.getElementById('modal-mentor-password').value = '';
+      document.getElementById('modal-mentor-password').required = false;
+      document.getElementById('modal-mentor-pwd-hint').textContent = '(Kosongkan jika tidak diubah)';
+      const delBtn = document.getElementById('btn-delete-mentor-modal');
+      if (delBtn) { delBtn.classList.remove('hidden'); delBtn.classList.add('flex'); }
+      document.getElementById('mentor-form-modal').classList.remove('hidden');
+      if (window.lucide && typeof lucide.createIcons === 'function') lucide.createIcons();
+    }
+
+    function closeMentorFormModal() {
+      document.getElementById('mentor-form-modal').classList.add('hidden');
+    }
+
+    document.getElementById('form-mentor-modal').addEventListener('submit', async function (e) {
+      e.preventDefault();
+      const id = document.getElementById('modal-mentor-id').value;
+      const nama = document.getElementById('modal-mentor-nama').value.trim();
+      const username = document.getElementById('modal-mentor-username').value.trim();
+      const password = document.getElementById('modal-mentor-password').value;
+
+      if (!nama || !username) return;
+      if (!id && password.length < 6) {
+        showToast('Password minimal 6 karakter.', 'warning');
+        return;
+      }
+
+      const list = [...getMentorsList()];
+      if (id) {
+        const idx = list.findIndex(m => m.id === id);
+        if (idx >= 0) {
+          list[idx] = {
+            ...list[idx],
+            nama,
+            username,
+            passwordHash: password ? await hashPassword(password) : list[idx].passwordHash,
+            passwordPlain: password ? password : list[idx].passwordPlain
+          };
+        }
+        showToast('Data guru pendamping diperbarui!');
+      } else {
+        list.push({
+          id: 'MNT-' + Date.now(),
+          nama,
+          username,
+          passwordHash: await hashPassword(password),
+          passwordPlain: password,
+          passwordMask: '••••••',
+          createdAt: Date.now()
+        });
+        showToast('Guru pendamping berhasil ditambahkan!');
+      }
+
+      saveLocalMentors(list);
+      closeMentorFormModal();
+      populateMentorDropdowns();
+      renderAdminMentorsTable();
+      renderAdminSiswaTable();
+    });
+
+    function requestDeleteMentorFromModal() {
+      const id = document.getElementById('modal-mentor-id').value;
+      if (!id) return;
+      closeMentorFormModal();
+      requestDeleteMentor(id);
+    }
+
+    function requestDeleteMentor(id) {
+      const mentor = getMentorsList().find(m => m.id === id);
+      if (!mentor) return;
+      pendingDeleteAction = () => {
+        const updated = getMentorsList().filter(m => m.id !== id);
+        saveLocalMentors(updated);
+        populateMentorDropdowns();
+        renderAdminMentorsTable();
+        renderAdminSiswaTable();
+        showToast('Data guru pendamping dihapus.');
+      };
+      document.getElementById('confirm-delete-title').textContent = 'Hapus Guru Pendamping';
+      document.getElementById('confirm-delete-message').innerHTML =
+        `Apakah Anda yakin ingin menghapus akun <strong class="text-slate-900">${escapeHtml(mentor.nama)}</strong>?`;
+      document.getElementById('confirm-delete-modal').classList.remove('hidden');
+      if (window.lucide && typeof lucide.createIcons === 'function') lucide.createIcons();
+    }
+
+    // ==================== FORMAT & IMPORT DATA (CSV / EXCEL) ====================
+    function detectCsvDelimiter(line) {
+      const semiCount = (String(line || '').match(/;/g) || []).length;
+      const commaCount = (String(line || '').match(/,/g) || []).length;
+      return semiCount > commaCount ? ';' : ',';
+    }
+
+    function parseCsvLine(line, delimiter) {
+      const result = [];
+      let current = '';
+      let inQuotes = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') {
+          if (inQuotes && line[i + 1] === '"') {
+            current += '"';
+            i++;
+          } else {
+            inQuotes = !inQuotes;
+          }
+        } else if (ch === delimiter && !inQuotes) {
+          result.push(current.trim());
+          current = '';
+        } else {
+          current += ch;
+        }
+      }
+      result.push(current.trim());
+      return result;
+    }
+
+    function downloadCsvFile(filename, content) {
+      const blob = new Blob(['\ufeff', content], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', filename);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    }
+
+    function downloadMentorTemplate() {
+      const lines = [
+        'Nama Guru,Username,Password',
+        'Bpk. Budi Santoso, S.Kom,budi.santoso,guru123',
+        'Ibu Rina Kartika, S.Pd,rina.kartika,guru123'
+      ];
+      // Gunakan tanda kutip pada nama yang mengandung koma agar aman di Excel
+      const safeContent = [
+        'Nama Guru;Username;Password',
+        'Bpk. Budi Santoso, S.Kom;budi.santoso;guru123',
+        'Ibu Rina Kartika, S.Pd;rina.kartika;guru123'
+      ].join('\r\n');
+      downloadCsvFile('Template_Guru_Pendamping.csv', safeContent);
+      showToast('Format template Guru Pendamping berhasil diunduh.');
+    }
+
+    function downloadSiswaTemplate() {
+      const sampleMentor = getMentorsList()[0]?.username || 'andi.wijaya';
+      const safeContent = [
+        'Nama Siswa;Nama DUDI;Alamat;No. WA;Username Guru Pembimbing',
+        `Fajar Nugroho (XII TKJ 1);PT. Telkom Indonesia;Jl. Basuki Rahmat No. 12;081234567890;${sampleMentor}`,
+        `Nabila Putri (XII RPL 1);CV. Karya Digital;Jl. Raya Muncar No. 45;081298765432;${sampleMentor}`
+      ].join('\r\n');
+      downloadCsvFile('Template_Data_Siswa.csv', safeContent);
+      showToast('Format template Data Siswa berhasil diunduh.');
+    }
+
+    async function handleImportMentorFile(event) {
+      const file = event.target.files?.[0];
+      event.target.value = '';
+      if (!file) return;
+
+      try {
+        const text = (await file.text()).replace(/^\uFEFF/, '');
+        const rows = text.split(/\r?\n/).map(r => r.trim()).filter(Boolean);
+        if (rows.length < 2) {
+          showToast('File kosong atau belum berisi data.', 'warning');
+          return;
+        }
+
+        const delimiter = detectCsvDelimiter(rows[0]);
+        const list = [...getMentorsList()];
+        let imported = 0;
+        let skipped = 0;
+
+        for (let i = 1; i < rows.length; i++) {
+          const cols = parseCsvLine(rows[i], delimiter);
+          const nama = (cols[0] || '').trim();
+          const username = (cols[1] || '').trim();
+          const password = (cols[2] || '').trim();
+
+          if (!nama || !username || password.length < 6) {
+            skipped++;
+            continue;
+          }
+
+          const existingIdx = list.findIndex(m => String(m.username || '').trim().toLowerCase() === username.toLowerCase());
+          const passwordHash = await hashPassword(password);
+          if (existingIdx >= 0) {
+            list[existingIdx] = {
+              ...list[existingIdx],
+              nama,
+              username,
+              passwordHash,
+              passwordPlain: password
+            };
+          } else {
+            list.push({
+              id: 'MNT-' + Date.now() + '-' + i,
+              nama,
+              username,
+              passwordHash,
+              passwordPlain: password,
+              passwordMask: '••••••',
+              createdAt: Date.now()
+            });
+          }
+          imported++;
+        }
+
+        if (imported === 0) {
+          showToast('Tidak ada data valid. Pastikan Nama, Username, dan Password (min. 6 karakter) terisi.', 'warning');
+          return;
+        }
+
+        saveLocalMentors(list);
+        populateMentorDropdowns();
+        renderAdminMentorsTable();
+        renderAdminSiswaTable();
+        showToast(`Berhasil mengimpor ${imported} guru pendamping${skipped ? ` (${skipped} dilewati)` : ''}.`);
+      } catch (err) {
+        showToast('Gagal membaca file import guru pendamping.', 'warning');
+      }
+    }
+
+    async function handleImportSiswaFile(event) {
+      const file = event.target.files?.[0];
+      event.target.value = '';
+      if (!file) return;
+
+      try {
+        const text = (await file.text()).replace(/^\uFEFF/, '');
+        const rows = text.split(/\r?\n/).map(r => r.trim()).filter(Boolean);
+        if (rows.length < 2) {
+          showToast('File kosong atau belum berisi data.', 'warning');
+          return;
+        }
+
+        const delimiter = detectCsvDelimiter(rows[0]);
+        const mentors = getMentorsList();
+        const list = [...getStudentsList()];
+        let imported = 0;
+        let skipped = 0;
+
+        for (let i = 1; i < rows.length; i++) {
+          const cols = parseCsvLine(rows[i], delimiter);
+          const nama = (cols[0] || '').trim();
+          const dudi = (cols[1] || '').trim();
+          const alamat = (cols[2] || '').trim();
+          const wa = cols.length >= 5 ? (cols[3] || '').trim() : '';
+          const mentorKey = (cols.length >= 5 ? (cols[4] || '') : (cols[3] || '')).trim().toLowerCase();
+
+          if (!nama || !dudi) {
+            skipped++;
+            continue;
+          }
+
+          let mentorId = '';
+          if (mentorKey) {
+            const foundMentor = mentors.find(m =>
+              String(m.username || '').trim().toLowerCase() === mentorKey ||
+              String(m.nama || '').trim().toLowerCase() === mentorKey
+            );
+            if (foundMentor) mentorId = foundMentor.id;
+          }
+
+          const existingIdx = list.findIndex(s => String(s.nama || '').trim().toLowerCase() === nama.toLowerCase());
+          if (existingIdx >= 0) {
+            list[existingIdx] = {
+              ...list[existingIdx],
+              nama,
+              dudi,
+              alamat,
+              wa: wa || list[existingIdx].wa || '',
+              mentorId: mentorId || list[existingIdx].mentorId
+            };
+          } else {
+            list.push({
+              id: 'SIS-' + Date.now() + '-' + i,
+              nama,
+              dudi,
+              alamat,
+              wa,
+              mentorId
+            });
+          }
+          imported++;
+        }
+
+        if (imported === 0) {
+          showToast('Tidak ada data valid. Pastikan Nama Siswa dan Nama DUDI terisi.', 'warning');
+          return;
+        }
+
+        saveLocalStudents(list);
+        populateSiswaSelect();
+        renderAdminSiswaTable();
+        renderAdminDashboard();
+        showToast(`Berhasil mengimpor ${imported} data siswa${skipped ? ` (${skipped} dilewati)` : ''}.`);
+      } catch (err) {
+        showToast('Gagal membaca file import data siswa.', 'warning');
+      }
+    }
+
+    // ==================== 2. TABEL & MODAL DATA SISWA ====================
+    function renderAdminSiswaTable() {
+      const tbody = document.getElementById('admin-siswa-table-body');
+      const empty = document.getElementById('admin-siswa-empty');
+      const filterEl = document.getElementById('siswa-filter-mentor');
+      const statSiswaEl = document.getElementById('stat-siswa');
+      if (!tbody || !empty) return;
+
+      const isMentor = currentAuthUser && currentAuthUser.role === 'mentor';
+      const allStudents = getStudentsList();
+      const selectedMentor = isMentor ? currentAuthUser.id : (filterEl ? filterEl.value : '');
+      const filtered = selectedMentor
+        ? allStudents.filter(s => s.mentorId === selectedMentor)
+        : allStudents;
+
+      if (statSiswaEl) {
+        statSiswaEl.textContent = isMentor ? filtered.length : allStudents.length;
+      }
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = '';
+        empty.classList.remove('hidden');
+      } else {
+        empty.classList.add('hidden');
+        tbody.innerHTML = filtered.map((s, idx) => {
+          const waRaw = String(s.wa || '').trim();
+          const waUrl = formatWaLink(waRaw);
+          const waCell = waUrl
+            ? `<a href="${waUrl}" target="_blank" rel="noopener noreferrer"
+                class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-semibold transition whitespace-nowrap"
+                title="Chat WhatsApp ke ${escapeHtml(s.nama)}">
+                <i data-lucide="message-circle" class="w-3.5 h-3.5 shrink-0"></i>
+                <span>${escapeHtml(waRaw)}</span>
+              </a>`
+            : `<span class="text-xs text-slate-400">-</span>`;
+          return `
+          <tr class="hover:bg-slate-50 transition">
+            <td class="px-4 py-3 text-center text-slate-500 font-medium">${idx + 1}</td>
+            <td class="px-4 py-3 font-semibold text-slate-900">
+              ${escapeHtml(s.nama)}
+            </td>
+            <td class="px-4 py-3 text-slate-700">${escapeHtml(s.dudi)}</td>
+            <td class="px-4 py-3 text-slate-600">${escapeHtml(s.alamat || '-')}</td>
+            <td class="px-4 py-3 whitespace-nowrap">${waCell}</td>
+            ${isMentor ? '' : `
+            <td class="px-4 py-3 text-center whitespace-nowrap">
+              <button type="button" onclick="openEditSiswaModal('${s.id}')"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-smk-700 bg-smk-50 hover:bg-smk-100 border border-smk-100 text-xs font-semibold transition cursor-pointer">
+                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                <span>Edit</span>
+              </button>
+            </td>`}
+          </tr>`;
+        }).join('');
+      }
+      if (window.lucide && typeof lucide.createIcons === 'function') lucide.createIcons();
+    }
+
+    function openAddSiswaModal() {
+      populateMentorDropdowns();
+      const isMentor = currentAuthUser && currentAuthUser.role === 'mentor';
+      const filterMentor = isMentor ? currentAuthUser.id : (document.getElementById('siswa-filter-mentor')?.value || '');
+      const mentorSelect = document.getElementById('modal-siswa-mentor');
+      document.getElementById('siswa-modal-title').textContent = 'Tambah Data Siswa';
+      document.getElementById('modal-siswa-id').value = '';
+      mentorSelect.value = filterMentor;
+      mentorSelect.disabled = isMentor;
+      document.getElementById('modal-siswa-nama').value = '';
+      document.getElementById('modal-siswa-dudi').value = '';
+      document.getElementById('modal-siswa-alamat').value = '';
+      document.getElementById('modal-siswa-wa').value = '';
+      const delBtn = document.getElementById('btn-delete-siswa-modal');
+      if (delBtn) { delBtn.classList.add('hidden'); delBtn.classList.remove('flex'); }
+      document.getElementById('siswa-form-modal').classList.remove('hidden');
+      if (window.lucide && typeof lucide.createIcons === 'function') lucide.createIcons();
+    }
+
+    function openEditSiswaModal(id) {
+      populateMentorDropdowns();
+      const isMentor = currentAuthUser && currentAuthUser.role === 'mentor';
+      const s = getStudentsList().find(item => item.id === id);
+      if (!s) return;
+      if (isMentor && s.mentorId !== currentAuthUser.id) return;
+      const mentorSelect = document.getElementById('modal-siswa-mentor');
+      document.getElementById('siswa-modal-title').textContent = 'Edit Data Siswa';
+      document.getElementById('modal-siswa-id').value = s.id;
+      mentorSelect.value = isMentor ? currentAuthUser.id : (s.mentorId || '');
+      mentorSelect.disabled = isMentor;
+      document.getElementById('modal-siswa-nama').value = s.nama;
+      document.getElementById('modal-siswa-dudi').value = s.dudi;
+      document.getElementById('modal-siswa-alamat').value = s.alamat || '';
+      document.getElementById('modal-siswa-wa').value = s.wa || '';
+      const delBtn = document.getElementById('btn-delete-siswa-modal');
+      if (delBtn) { delBtn.classList.remove('hidden'); delBtn.classList.add('flex'); }
+      document.getElementById('siswa-form-modal').classList.remove('hidden');
+      if (window.lucide && typeof lucide.createIcons === 'function') lucide.createIcons();
+    }
+
+    function closeSiswaFormModal() {
+      document.getElementById('siswa-form-modal').classList.add('hidden');
+    }
+
+    document.getElementById('form-siswa-modal').addEventListener('submit', function (e) {
+      e.preventDefault();
+      const isMentor = currentAuthUser && currentAuthUser.role === 'mentor';
+      const id = document.getElementById('modal-siswa-id').value;
+      const mentorId = isMentor ? currentAuthUser.id : document.getElementById('modal-siswa-mentor').value;
+      const nama = document.getElementById('modal-siswa-nama').value.trim();
+      const dudi = document.getElementById('modal-siswa-dudi').value.trim();
+      const alamat = document.getElementById('modal-siswa-alamat').value.trim();
+      const wa = document.getElementById('modal-siswa-wa').value.trim();
+      if (!nama || !dudi) return;
+
+      const list = [...getStudentsList()];
+      if (id) {
+        const idx = list.findIndex(s => s.id === id);
+        if (idx >= 0) list[idx] = { ...list[idx], mentorId, nama, dudi, alamat, wa };
+        showToast('Data siswa berhasil diperbarui!');
+      } else {
+        list.push({ id: 'SIS-' + Date.now(), mentorId, nama, dudi, alamat, wa });
+        showToast('Siswa baru berhasil ditambahkan!');
+      }
+
+      saveLocalStudents(list);
+      closeSiswaFormModal();
+      populateSiswaSelect();
+      renderAdminSiswaTable();
+      renderAdminDashboard();
+    });
+
+    function requestDeleteStudentFromModal() {
+      const id = document.getElementById('modal-siswa-id').value;
+      const student = getStudentsList().find(s => s.id === id);
+      if (!student) return;
+      closeSiswaFormModal();
+      pendingDeleteAction = () => {
+        const updated = getStudentsList().filter(s => s.id !== id);
+        saveLocalStudents(updated);
+        populateSiswaSelect();
+        renderAdminSiswaTable();
+        renderAdminDashboard();
+        showToast('Data siswa dihapus.');
+      };
+      document.getElementById('confirm-delete-title').textContent = 'Hapus Data Siswa';
+      document.getElementById('confirm-delete-message').innerHTML =
+        `Apakah Anda yakin ingin menghapus data siswa <strong class="text-slate-900">${escapeHtml(student.nama)}</strong>?`;
+      document.getElementById('confirm-delete-modal').classList.remove('hidden');
+      if (window.lucide && typeof lucide.createIcons === 'function') lucide.createIcons();
+    }
+
+    function closeConfirmDeleteModal() {
+      pendingDeleteAction = null;
+      document.getElementById('confirm-delete-modal').classList.add('hidden');
+    }
+
+    function executeConfirmDelete() {
+      const fn = pendingDeleteAction;
+      closeConfirmDeleteModal();
+      if (typeof fn === 'function') fn();
+    }
+
+    // ==================== 3. REKAP ABSENSI ====================
+    function resetFilters() {
+      const elMentor = document.getElementById('rekap-filter-mentor');
+      if (elMentor && (!currentAuthUser || currentAuthUser.role !== 'mentor')) {
+        elMentor.value = '';
+      }
+      document.getElementById('filter-nama').value = '';
+      document.getElementById('filter-dudi').value = '';
+      document.getElementById('filter-tanggal').value = '';
+      renderAdminDashboard();
+    }
+
+    function getFilteredRekapData() {
+      const allData = [...loadAttendanceData()];
+      const today = getTodayISO();
+
+      if (isAfterAbsenDeadline()) {
+        const alreadyToday = new Set(allData.filter(d => d.tanggal === today).map(d => d.nama.trim().toLowerCase()));
+        getStudentsList().forEach((s) => {
+          if (!alreadyToday.has(s.nama.trim().toLowerCase())) {
+            allData.push({
+              id: `ALFA-${today}-${s.nama.replace(/[^a-zA-Z0-9]/g, '').slice(0, 12)}`,
+              nama: s.nama,
+              dudi: s.dudi,
+              status: 'Alfa',
+              lokasi: '-',
+              tanggal: today,
+              waktu: '16:00:00',
+              foto: '',
+              createdAt: Date.now()
+            });
+          }
+        });
+      }
+      const isMentor = currentAuthUser && currentAuthUser.role === 'mentor';
+      const fMentor = isMentor ? currentAuthUser.id : (document.getElementById('rekap-filter-mentor')?.value || '');
+      const fNama = document.getElementById('filter-nama')?.value.trim().toLowerCase() || '';
+      const fDudi = document.getElementById('filter-dudi')?.value.trim().toLowerCase() || '';
+      const fTanggal = document.getElementById('filter-tanggal')?.value || '';
+
+      let allowedNames = null;
+      if (fMentor) {
+        allowedNames = new Set(
+          getStudentsList()
+            .filter(s => s.mentorId === fMentor)
+            .map(s => s.nama.trim().toLowerCase())
+        );
+      }
+
+      return allData.filter(item => {
+        const matchMentor = !allowedNames || allowedNames.has(item.nama.trim().toLowerCase());
+        const matchNama = !fNama || item.nama.toLowerCase().includes(fNama);
+        const matchDudi = !fDudi || item.dudi.toLowerCase().includes(fDudi);
+        const matchTanggal = !fTanggal || item.tanggal === fTanggal;
+        return matchMentor && matchNama && matchDudi && matchTanggal;
+      });
+    }
+
+    function renderAdminDashboard() {
+      const isMentor = currentAuthUser && currentAuthUser.role === 'mentor';
+      const allData = loadAttendanceData();
+      const statMentorEl = document.getElementById('stat-mentor');
+      const statSiswaEl = document.getElementById('stat-siswa');
+      const statTotalEl = document.getElementById('stat-total');
+      if (statMentorEl) statMentorEl.textContent = getMentorsList().length;
+
+      if (isMentor) {
+        const mentorStudents = getStudentsList().filter(s => s.mentorId === currentAuthUser.id);
+        const mentorNames = new Set(mentorStudents.map(s => s.nama.trim().toLowerCase()));
+        if (statSiswaEl) statSiswaEl.textContent = mentorStudents.length;
+        if (statTotalEl) statTotalEl.textContent = allData.filter(d => mentorNames.has(d.nama.trim().toLowerCase())).length;
+      } else {
+        if (statSiswaEl) statSiswaEl.textContent = getStudentsList().length;
+        if (statTotalEl) statTotalEl.textContent = allData.length;
+      }
+
+      const filtered = getFilteredRekapData();
+      const tbody = document.getElementById('admin-table-body');
+      const empty = document.getElementById('admin-empty-state');
+      if (!tbody || !empty) return;
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = '';
+        empty.classList.remove('hidden');
+      } else {
+        empty.classList.add('hidden');
+        tbody.innerHTML = filtered.map((item, idx) => {
+          const status = item.status || 'Hadir';
+          const hari = getDayNameID(item.tanggal);
+          return `
+          <tr class="hover:bg-slate-50 transition">
+            <td class="px-4 py-3 text-center text-slate-500 font-medium">${idx + 1}</td>
+            <td class="px-4 py-3 whitespace-nowrap leading-snug">
+              <div class="text-xs font-semibold text-smk-700">${escapeHtml(hari)}</div>
+              <div class="text-xs font-semibold text-slate-900 tabular-nums">${escapeHtml(item.tanggal)}</div>
+              <div class="text-[11px] text-slate-500 tabular-nums">${escapeHtml(item.waktu)}</div>
+            </td>
+            <td class="px-4 py-3 font-semibold text-slate-900">${escapeHtml(item.nama)}</td>
+            <td class="px-4 py-3 text-slate-700">${escapeHtml(item.dudi)}</td>
+            <td class="px-4 py-3 text-xs text-slate-600 max-w-[220px] break-words" title="${escapeHtml(item.lokasi || '-')}">${escapeHtml(item.lokasi || '-')}</td>
+            <td class="px-4 py-3 text-center">
+              <span class="inline-block ${getStatusBadgeClass(status)} text-xs font-bold px-2.5 py-1 rounded-full">${escapeHtml(status)}</span>
+            </td>
+            <td class="px-4 py-3 text-center">
+              ${item.foto ? `
+              <button type="button" onclick="openPhotoModal('${item.id}')" title="Klik untuk memperbesar"
+                class="inline-flex items-center gap-1.5 bg-slate-100 hover:bg-smk-50 border border-slate-200 hover:border-smk-200 rounded-lg p-1 pr-2.5 transition cursor-pointer">
+                <img src="${item.foto}" alt="Foto" class="w-9 h-9 rounded-md object-cover" />
+                <span class="text-xs font-semibold text-slate-700">Lihat</span>
+              </button>` : `<span class="text-xs text-slate-400 italic">Tidak ada</span>`}
+            </td>
+            <td class="px-4 py-3 text-center whitespace-nowrap">
+              <button type="button" onclick="openEditModal('${item.id}')" title="Edit status kehadiran"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-smk-700 bg-smk-50 hover:bg-smk-100 border border-smk-100 text-xs font-semibold transition cursor-pointer">
+                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                <span>Edit</span>
+              </button>
+            </td>
+          </tr>`;
+        }).join('');
+      }
+      if (window.lucide && typeof lucide.createIcons === 'function') lucide.createIcons();
+    }
+
+    function openEditModal(id) {
+      const item = loadAttendanceData().find(d => d.id === id);
+      if (!item) return;
+      document.getElementById('edit-id').value = item.id;
+      document.getElementById('edit-nama').value = item.nama;
+      document.getElementById('edit-dudi').value = item.dudi;
+      document.getElementById('edit-status').value = item.status || 'Hadir';
+      document.getElementById('edit-modal').classList.remove('hidden');
+      if (window.lucide && typeof lucide.createIcons === 'function') lucide.createIcons();
+    }
+
+    function closeEditModal() {
+      document.getElementById('edit-modal').classList.add('hidden');
+    }
+
+    document.getElementById('form-edit-absensi').addEventListener('submit', function (e) {
+      e.preventDefault();
+      const id = document.getElementById('edit-id').value;
+      const status = document.getElementById('edit-status').value;
+      const allData = loadLocalAttendance();
+      const idx = allData.findIndex(d => d.id === id);
+      if (idx >= 0) {
+        allData[idx] = { ...allData[idx], status };
+        saveLocalAttendance(allData);
+      }
+      closeEditModal();
+      renderAdminDashboard();
+      renderSiswaTodayList();
+      showToast('Status kehadiran siswa berhasil diperbarui!');
+    });
+
+    function openPhotoModal(id) {
+      const item = loadAttendanceData().find(d => d.id === id);
+      if (!item || !item.foto) return;
+      document.getElementById('modal-title').textContent = item.nama;
+      document.getElementById('modal-subtitle').textContent = `${item.dudi} • ${item.tanggal} ${item.waktu}`;
+      document.getElementById('modal-image').src = item.foto;
+      document.getElementById('photo-modal').classList.remove('hidden');
+    }
+
+    function closePhotoModal() {
+      document.getElementById('photo-modal').classList.add('hidden');
+    }
+
+    function extractCoords(item) {
+      if (item && item.coords && typeof item.coords.lat === 'number' && typeof item.coords.lng === 'number') {
+        return { lat: item.coords.lat.toFixed(6), lng: item.coords.lng.toFixed(6) };
+      }
+      const match = String(item?.lokasi || '').match(/(-?\d+\.\d+),\s*(-?\d+\.\d+)/);
+      return match ? { lat: match[1], lng: match[2] } : { lat: '', lng: '' };
+    }
+
+    function exportRekapByMentor() {
+      const data = getFilteredRekapData();
+      if (data.length === 0) {
+        showToast('Tidak ada data absensi untuk diekspor.', 'warning');
+        return;
+      }
+
+      const isMentor = currentAuthUser && currentAuthUser.role === 'mentor';
+      const mentorId = isMentor ? currentAuthUser.id : (document.getElementById('rekap-filter-mentor')?.value || '');
+      const mentorLabel = mentorId ? getMentorNameById(mentorId).replace(/[^a-zA-Z0-9]+/g, '_') : 'Semua_Guru';
+      const headers = ['No', 'Hari, Tanggal, Waktu', 'Nama Siswa', 'Nama DU/DI', 'Status', 'Alamat / Lokasi', 'Latitude', 'Longitude', 'Bukti Foto'];
+      const headerHtml = headers.map(h => `<th>${escapeHtml(h)}</th>`).join('');
+
+      const imageParts = [];
+      const bodyHtml = data.map((item, i) => {
+        const coords = extractCoords(item);
+        const fotoSrc = typeof item.foto === 'string' && item.foto.startsWith('data:image/') ? item.foto : '';
+        let photoCell = 'Tidak Ada';
+
+        if (fotoSrc) {
+          const match = fotoSrc.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/);
+          if (match) {
+            const mimeType = match[1];
+            const ext = mimeType.includes('png') ? 'png' : 'jpg';
+            const base64Body = match[2].replace(/\s+/g, '');
+            const fileName = `foto_${i + 1}.${ext}`;
+            const contentLocation = `file:///C:/siabsen/${fileName}`;
+            imageParts.push({ contentLocation, mimeType, base64Body });
+            photoCell = `<img src="${contentLocation}" width="96" height="72" alt="Bukti Foto" style="width:96px;height:72px;object-fit:cover;display:block;margin:0 auto;" />`;
+          }
+        }
+
+        const hariTanggalWaktu = formatHariTanggalWaktu(item.tanggal, item.waktu);
+        return `
+          <tr height="80" style="height:60pt;">
+            <td style="text-align:center;">${i + 1}</td>
+            <td>${escapeHtml(hariTanggalWaktu)}</td>
+            <td>${escapeHtml(item.nama || '')}</td>
+            <td>${escapeHtml(item.dudi || '')}</td>
+            <td style="text-align:center;">${escapeHtml(item.status || 'Hadir')}</td>
+            <td>${escapeHtml(item.lokasi || '-')}</td>
+            <td>${escapeHtml(coords.lat)}</td>
+            <td>${escapeHtml(coords.lng)}</td>
+            <td style="text-align:center;width:110px;">${photoCell}</td>
+          </tr>`;
+      }).join('');
+
+      const excelHtml = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
+<head>
+  <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+  <style>
+    table { border-collapse: collapse; font-family: Inter, Arial, sans-serif; font-size: 10pt; }
+    th, td { border: 1px solid #cbd5e1; padding: 6px 8px; vertical-align: middle; }
+    th { background-color: #1e40af; color: #ffffff; font-weight: bold; }
+  </style>
+</head>
+<body>
+  <table>
+    <thead><tr>${headerHtml}</tr></thead>
+    <tbody>${bodyHtml}</tbody>
+  </table>
+</body>
+</html>`;
+
+      const boundary = '----=_NextPart_SiAbsen_001';
+      const wrapBase64 = (b64) => b64.match(/.{1,76}/g)?.join('\r\n') || b64;
+      const mimeParts = [
+        `MIME-Version: 1.0`,
+        `Content-Type: multipart/related; boundary="${boundary}"`,
+        ``,
+        `--${boundary}`,
+        `Content-Location: file:///C:/siabsen/rekap.htm`,
+        `Content-Transfer-Encoding: 8bit`,
+        `Content-Type: text/html; charset="utf-8"`,
+        ``,
+        excelHtml
+      ];
+
+      imageParts.forEach((img) => {
+        mimeParts.push(
+          ``,
+          `--${boundary}`,
+          `Content-Location: ${img.contentLocation}`,
+          `Content-Transfer-Encoding: base64`,
+          `Content-Type: ${img.mimeType}`,
+          ``,
+          wrapBase64(img.base64Body)
+        );
+      });
+
+      mimeParts.push(``, `--${boundary}--`, ``);
+      const mhtContent = mimeParts.join('\r\n');
+
+      const blob = new Blob([mhtContent], { type: 'application/vnd.ms-excel;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', `Rekap_Absensi_${mentorLabel}_${getTodayISO()}.xls`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      showToast('Laporan Excel beserta bukti foto berhasil diunduh!');
+    }
+
+    // ==================== PENGATURAN ADMIN & RESET ====================
+    function openAdminSettings() {
+      if (!isAdminLoggedIn) {
+        switchRole('admin');
+        showToast('Silakan login Admin terlebih dahulu.', 'warning');
+        return;
+      }
+      document.getElementById('form-change-password').reset();
+      const errEl = document.getElementById('change-password-error');
+      errEl.textContent = '';
+      errEl.classList.add('hidden');
+      switchSettingsTab('password');
+      document.getElementById('change-password-modal').classList.remove('hidden');
+      if (window.lucide && typeof lucide.createIcons === 'function') lucide.createIcons();
+    }
+
+    function closeChangePasswordModal() {
+      document.getElementById('change-password-modal').classList.add('hidden');
+    }
+
+    function switchSettingsTab(tab) {
+      document.getElementById('form-change-password').classList.toggle('hidden', tab !== 'password');
+      document.getElementById('panel-settings-import').classList.toggle('hidden', tab !== 'import');
+      document.getElementById('panel-settings-reset').classList.toggle('hidden', tab !== 'reset');
+      document.getElementById('tab-settings-password').className = tab === 'password'
+        ? 'px-3.5 py-2 text-xs font-bold rounded-t-xl border-b-2 border-smk-700 text-smk-700 bg-smk-50/60 transition cursor-pointer whitespace-nowrap'
+        : 'px-3.5 py-2 text-xs font-bold rounded-t-xl border-b-2 border-transparent text-slate-600 hover:text-slate-900 transition cursor-pointer whitespace-nowrap';
+      document.getElementById('tab-settings-import').className = tab === 'import'
+        ? 'px-3.5 py-2 text-xs font-bold rounded-t-xl border-b-2 border-smk-700 text-smk-700 bg-smk-50/60 transition cursor-pointer whitespace-nowrap'
+        : 'px-3.5 py-2 text-xs font-bold rounded-t-xl border-b-2 border-transparent text-slate-600 hover:text-slate-900 transition cursor-pointer whitespace-nowrap';
+      document.getElementById('tab-settings-reset').className = tab === 'reset'
+        ? 'px-3.5 py-2 text-xs font-bold rounded-t-xl border-b-2 border-red-600 text-red-700 bg-red-50/60 transition cursor-pointer whitespace-nowrap'
+        : 'px-3.5 py-2 text-xs font-bold rounded-t-xl border-b-2 border-transparent text-red-600 hover:text-red-700 transition cursor-pointer whitespace-nowrap';
+      if (window.lucide && typeof lucide.createIcons === 'function') lucide.createIcons();
+    }
+
+    document.getElementById('form-change-password').addEventListener('submit', async function (e) {
+      e.preventDefault();
+      const currentPwd = document.getElementById('current-admin-password').value;
+      const newPwd = document.getElementById('new-admin-password').value;
+      const confirmPwd = document.getElementById('confirm-admin-password').value;
+      const errEl = document.getElementById('change-password-error');
+
+      const showErr = (msg) => { errEl.textContent = msg; errEl.classList.remove('hidden'); };
+      if (!(await verifyAdminPassword(currentPwd))) return showErr('Sandi saat ini tidak sesuai.');
+      if (newPwd.length < 6) return showErr('Sandi baru minimal 6 karakter.');
+      if (newPwd !== confirmPwd) return showErr('Konfirmasi sandi baru tidak cocok.');
+
+      const newHash = await hashPassword(newPwd);
+      adminPasswordHashCache = newHash;
+      try { localStorage.setItem(ADMIN_PASSWORD_KEY, newHash); } catch (_) {}
+      errEl.classList.add('hidden');
+      closeChangePasswordModal();
+      showToast('Kata sandi Admin berhasil diperbarui.');
+    });
+
+    function openResetAllDataModal() {
+      resetAllStep = 1;
+      document.getElementById('reset-all-title').textContent = 'Verifikasi 1 dari 2';
+      document.getElementById('reset-all-message').innerHTML =
+        'Apakah Anda yakin ingin <strong>mereset seluruh data absensi, siswa, dan guru pendamping</strong>?';
+      document.getElementById('reset-all-password-wrap').classList.add('hidden');
+      document.getElementById('reset-admin-password').value = '';
+      document.getElementById('reset-password-error').classList.add('hidden');
+      document.getElementById('btn-confirm-reset-all').textContent = 'Lanjutkan';
+      document.getElementById('reset-all-modal').classList.remove('hidden');
+    }
+
+    function closeResetAllDataModal() {
+      resetAllStep = 1;
+      document.getElementById('reset-all-modal').classList.add('hidden');
+    }
+
+    async function confirmResetAllDataStep() {
+      if (resetAllStep === 1) {
+        resetAllStep = 2;
+        document.getElementById('reset-all-title').textContent = 'Verifikasi 2 dari 2 (Final)';
+        document.getElementById('reset-all-message').innerHTML =
+          'Peringatan akhir: Seluruh data akan <strong>dihapus permanen</strong>. Masukkan <strong>password Admin</strong> untuk melanjutkan.';
+        document.getElementById('reset-all-password-wrap').classList.remove('hidden');
+        document.getElementById('btn-confirm-reset-all').textContent = 'Hapus Seluruh Data';
+        document.getElementById('reset-admin-password').focus();
+        return;
+      }
+
+      const pwd = document.getElementById('reset-admin-password').value;
+      const errEl = document.getElementById('reset-password-error');
+      if (!(await verifyAdminPassword(pwd))) {
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      saveLocalAttendance([]);
+      saveLocalStudents([]);
+      saveLocalMentors([]);
+      closeResetAllDataModal();
+      populateMentorDropdowns();
+      populateSiswaSelect();
+      renderAdminMentorsTable();
+      renderAdminSiswaTable();
+      renderAdminDashboard();
+      renderSiswaTodayList();
+      showToast('Seluruh data berhasil direset!');
+    }
+
+    // ==================== INISIALISASI ====================
+    window.addEventListener('hashchange', checkUrlRoute);
+    window.addEventListener('DOMContentLoaded', () => {
+      updateLiveClock();
+      setInterval(updateLiveClock, 1000);
+      populateMentorDropdowns();
+      populateSiswaSelect();
+      fetchRealtimeLocation();
+      renderSiswaTodayList();
+      checkUrlRoute();
+      scheduleAutoCamera();
+      updateSubmitButtonState();
+      if (window.lucide && typeof lucide.createIcons === 'function') lucide.createIcons();
+    });
+    document.addEventListener('pointerdown', () => {
+      if (window.location.hash !== '#admin' && !capturedPhotoDataUrl && !cameraStream && !isCameraPermissionDenied && !isCameraRequestInFlight) {
+        startCamera(true);
+      }
+    }, { passive: true, once: true });
+  </script>
+</body>
+</html>
